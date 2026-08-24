@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>【占位】X年级数学X册·XX单元综合巩固测试卷（第1套）</title>
+<style>
+  /* ========== 打印基准（勿改：这套数值经实测可保证每个 .sheet 恰好一页 A4） ========== */
+  @page { size: A4; margin: 16mm 14mm 14mm 14mm; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Source Han Sans SC", "Noto Sans CJK SC", sans-serif;
+    font-size: 10.5pt; line-height: 1.75; color: #000; margin: 0; padding: 0; background: #f2f2f2;
+  }
+  /* 一个 .sheet = 一页 A4：屏幕预览时自带白纸与页边距，打印时 padding 交给 @page */
+  .sheet {
+    width: 210mm; min-height: 297mm; padding: 16mm 14mm 14mm 14mm; margin: 0 auto 8mm auto;
+    background: #fff; position: relative;
+  }
+  /* ---------- 卷头 ---------- */
+  h1 { font-size: 17pt; text-align: center; margin: 0 0 2mm 0; letter-spacing: 1px; }
+  .subtitle { text-align: center; font-size: 10pt; color: #333; margin-bottom: 2mm; }
+  .info { display: flex; justify-content: space-between; font-size: 10pt; border-bottom: 1.2px solid #000;
+          padding-bottom: 2mm; margin-bottom: 3mm; }
+  /* ---------- 标题层级 ---------- */
+  h2 { font-size: 12pt; margin: 5mm 0 2mm 0; padding-left: 2px; border-left: 4px solid #333; padding-left: 6px; }
+  h3 { font-size: 11pt; margin: 3.5mm 0 1.5mm 0; }
+  /* ---------- 题目与题号 ---------- */
+  .q { margin: 0 0 2.2mm 0; text-indent: 0; }
+  .q .no { font-weight: bold; }
+  ol.qlist { margin: 0; padding-left: 6mm; }
+  ol.qlist > li { margin-bottom: 2.4mm; }
+  /* ---------- 选择题选项 ---------- */
+  .opts { display: flex; flex-wrap: wrap; gap: 0 8mm; margin-top: 0.5mm; }
+  .opts span { min-width: 38mm; }
+  /* ---------- 填空下划线：.u 常规 / .u.s 短（符号、一位数） / .u.l 长（循环小数、算式） ---------- */
+  .u { display: inline-block; min-width: 16mm; border-bottom: 1px solid #000; text-align: center; }
+  .u.s { min-width: 10mm; }
+  .u.l { min-width: 26mm; }
+  /* ---------- 答题框：h1x 20mm / h2x 27mm 脱式 / h3x 40mm 解决问题 / h4x 52mm 竖式 ---------- */
+  .box { border: 1px dashed #999; height: 26mm; margin: 1.5mm 0 3mm 0; }
+  .box.h1x { height: 20mm; }
+  .box.h2x { height: 27mm; }
+  .box.h3x { height: 40mm; }
+  .box.h4x { height: 52mm; }
+  /* ---------- 栅格：grid4 口算四列 / grid2c 两列（竖式、脱式） ---------- */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8mm; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5mm 4mm; }
+  .grid2c { display: grid; grid-template-columns: 1fr 1fr; gap: 2mm 8mm; }
+  .calcbox { border: 1px dashed #999; height: 30mm; }
+  .lab { font-size: 10pt; margin-bottom: 1mm; }
+  /* ---------- 表格（错因诊断表、选择题答案表）：整行不允许被切断 ---------- */
+  table { border-collapse: collapse; width: 100%; font-size: 9pt; }
+  tr { break-inside: avoid; page-break-inside: avoid; }
+  th, td { border: 1px solid #666; padding: 1.6mm 2mm; text-align: left; vertical-align: top; }
+  th { background: #eee; }
+  /* ---------- 强制分页（用于答案/解析另起新页；.sheet 已自带分页，一般无需再加） ---------- */
+  .pagebreak { page-break-before: always; }
+  /* ---------- 答案与家长解析 ---------- */
+  .ans-h1 { font-size: 15pt; text-align: center; margin: 0 0 4mm 0; }
+  .note { font-size: 9.5pt; color: #444; }
+  .sec { margin-bottom: 3mm; }
+  .exp { break-inside: avoid; page-break-inside: avoid; margin-bottom: 2.6mm; padding-bottom: 1.4mm; border-bottom: 1px dotted #bbb; font-size: 9.8pt; line-height: 1.62; }
+  .exp .t { font-weight: bold; }
+  .exp .k { font-weight: bold; color: #000; }
+  .tips { font-size: 10pt; }
+  /* ---------- 页脚：绝对定位在纸张底部 ---------- */
+  .footer { position: absolute; bottom: 6mm; left: 0; right: 0; text-align: center; font-size: 9pt; color: #666; }
+  @media print {
+    body { background: #fff; }
+    .sheet { margin: 0; padding: 0; width: auto; min-height: 0; page-break-after: always; }
+    .sheet:last-child { page-break-after: auto; }
+    .noprint { display: none; }
+  }
+  .noprint { max-width: 210mm; margin: 6mm auto; font-size: 10pt; color: #555; text-align: center; }
+</style>
+</head>
+<body>
+
+<div class="noprint">按 Ctrl+P / ⌘+P 可直接打印为 A4；学生卷在前，答案与解析自动另起新页。</div>
+
+<!-- ==================== 学生卷 第1页 ====================
+     每个 .sheet 必须自成一页：内容高度 ≤ 1010px（约 267mm）。
+     写完后跑 scripts/check_pagination.py 校验，不要凭感觉。 -->
+<div class="sheet">
+  <!-- ---------- 卷头：标题 / 时间与满分 / 班级姓名学号得分栏（约占 110px） ---------- -->
+  <h1>【占位】X年级数学X册·XX单元综合巩固测试卷（第1套）</h1>
+  <div class="subtitle">考试时间：90分钟&nbsp;&nbsp;|&nbsp;&nbsp;满分：100分（另设附加题10分）</div>
+  <div class="info">
+    <span>班级：______________</span><span>姓名：______________</span><span>学号：__________</span><span>得分：__________</span>
+  </div>
+
+  <!-- ---------- 大题标题：h2（约 54px，含上下外边距） ---------- -->
+  <h2>一、填一填（共XX分，每空1分）</h2>
+  <!-- 填空题：.u 常规空 / .u.s 短空（填 &gt; &lt; = 或一位数）/ .u.l 长空（循环小数、算式）
+       单行 li ≈ 34px，两行 li ≈ 58px -->
+  <ol class="qlist">
+    <li>题干占位，第一空 <span class="u"></span>；第二空 <span class="u"></span>；第三空 <span class="u"></span>。</li>
+    <li>题干占位（较长题干会自动折行，注意折行后每多一行 +25px）：<span class="u l"></span>，它的循环节是 <span class="u s"></span>。</li>
+    <li>在 ○ 里填上“&gt;”“&lt;”或“=”：题干占位 <span class="u s"></span> 题干占位。</li>
+  </ol>
+
+  <!-- ---------- 选择题：四选一，.opts 自动分列（每题约 60px） ---------- -->
+  <h2>二、选一选（把正确答案的字母填在括号里，共XX分，每题1分）</h2>
+  <ol class="qlist">
+    <li>题干占位（&nbsp;&nbsp;&nbsp;&nbsp;）
+      <div class="opts"><span>A. 选项占位</span><span>B. 选项占位</span><span>C. 选项占位</span><span>D. 选项占位</span></div>
+    </li>
+    <!-- 选项较长时改用两行排布，避免 .opts 挤成四行 -->
+    <li>题干占位（&nbsp;&nbsp;&nbsp;&nbsp;）
+      <div style="margin-top:0.5mm">A. 较长选项占位&nbsp;&nbsp;&nbsp;&nbsp;B. 较长选项占位<br>
+      C. 较长选项占位&nbsp;&nbsp;&nbsp;&nbsp;D. 较长选项占位</div>
+    </li>
+  </ol>
+
+  <!-- ---------- 页脚：每页都要写，共 Y 页在全卷定稿后统一改 ---------- -->
+  <div class="footer">第 1 页（共 5 页）</div>
+</div>
+
+<!-- ==================== 学生卷 第2页 ==================== -->
+<div class="sheet">
+  <!-- 同一大题跨页续排：用 start 属性接着上一页的题号 -->
+  <ol class="qlist" start="3">
+    <li>题干占位（&nbsp;&nbsp;&nbsp;&nbsp;）
+      <div class="opts"><span>A. 选项占位</span><span>B. 选项占位</span><span>C. 选项占位</span><span>D. 选项占位</span></div>
+    </li>
+  </ol>
+
+  <h2>三、算一算（共XX分）</h2>
+
+  <!-- ---------- 口算/直接写得数：grid4 四列，每行约 30px（含行间距） ---------- -->
+  <h3>1. 直接写得数（8分，每题1分）</h3>
+  <div class="grid4">
+    <div>算式占位 =</div><div>算式占位 =</div><div>算式占位 =</div><div>算式占位 =</div>
+    <div>算式占位 =</div><div>算式占位 =</div><div>算式占位 =</div><div>算式占位 =</div>
+  </div>
+
+  <!-- ---------- 列竖式计算：grid2c 两列 + .box.h4x（52mm，竖式必须给足空间） ---------- -->
+  <h3>2. 列竖式计算（12分，每题3分）</h3>
+  <div class="grid2c">
+    <div>
+      <div class="lab">（1）算式占位 =</div>
+      <div class="box h4x"></div>
+    </div>
+    <div>
+      <div class="lab">（2）算式占位 =</div>
+      <div class="box h4x"></div>
+    </div>
+    <div>
+      <div class="lab">（3）算式占位 =&nbsp;&nbsp;<span class="note">（附加要求占位，如“商是循环小数，用简便形式表示”）</span></div>
+      <div class="box h4x"></div>
+    </div>
+    <div>
+      <div class="lab">（4）算式占位 ≈&nbsp;&nbsp;<span class="note">（得数保留两位小数）</span></div>
+      <div class="box h4x"></div>
+    </div>
+  </div>
+
+  <div class="footer">第 2 页（共 5 页）</div>
+</div>
+
+<!-- ==================== 学生卷 第3页 ==================== -->
+<div class="sheet">
+  <!-- ---------- 规律探究等文字型小题：用 .q 段落，缩进用 padding-left ---------- -->
+  <h3>3. 找规律，填一填（4分，每空1分）</h3>
+  <div class="q">题干占位：观察下面的算式，找出规律后填空。</div>
+  <div class="q" style="padding-left:6mm">
+    <!-- 循环小数写法：在循环节首、尾数字后各加 &#775;（如 0.4&#775;5&#775; = 0.454545…） -->
+    算式占位 = 0.1&#775;&nbsp;&nbsp;&nbsp;&nbsp;算式占位 = 0.0&#775;1&#775;
+  </div>
+  <div class="q" style="padding-left:6mm">
+    （1）题干占位 = <span class="u l"></span>&nbsp;&nbsp;&nbsp;&nbsp;（2）<span class="u s"></span> 题干占位
+  </div>
+
+  <!-- ---------- 脱式计算：grid2c 两列 + .box.h2x（27mm，够写 2～3 步） ---------- -->
+  <h3>4. 脱式计算，能简便计算的要用简便方法计算（14分）</h3>
+  <div class="note" style="margin-bottom:1.5mm">（1）～（4）每题2分，（5）（6）每题3分</div>
+  <div class="grid2c">
+    <div><div class="lab">（1）算式占位</div><div class="box h2x"></div></div>
+    <div><div class="lab">（2）算式占位</div><div class="box h2x"></div></div>
+    <div><div class="lab">（3）算式占位</div><div class="box h2x"></div></div>
+    <div><div class="lab">（4）算式占位</div><div class="box h2x"></div></div>
+    <div><div class="lab">（5）算式占位</div><div class="box h2x"></div></div>
+    <div><div class="lab">（6）算式占位</div><div class="box h2x"></div></div>
+  </div>
+
+  <!-- ---------- 解决问题：一问用 .box.h3x（40mm），两问及以上用 .box.h4x（52mm） ---------- -->
+  <h2>四、解决问题（共XX分，每题5分）</h2>
+  <ol class="qlist">
+    <li>
+      情境题干占位。<br>
+      （1）小问占位？<br>
+      （2）小问占位？
+      <div class="box h3x"></div>
+    </li>
+  </ol>
+  <div class="footer">第 3 页（共 5 页）</div>
+</div>
+
+<!-- ==================== 学生卷 第4页 ==================== -->
+<div class="sheet">
+  <ol class="qlist" start="2">
+    <li>
+      单问情境题干占位。
+      <div class="box h3x"></div>
+    </li>
+    <li>
+      两问情境题干占位。<br>
+      （1）小问占位？<br>
+      （2）小问占位？
+      <div class="box h4x"></div>
+    </li>
+  </ol>
+  <div class="footer">第 4 页（共 5 页）</div>
+</div>
+
+<!-- ==================== 学生卷 第5页（附加题占满整页） ==================== -->
+<div class="sheet">
+  <ol class="qlist" start="4">
+    <li>
+      较复杂情境题干占位。<br>
+      （1）小问占位？<br>
+      （2）小问占位？
+      <div class="box h4x"></div>
+    </li>
+  </ol>
+
+  <h2>五、附加题（10分，不计入100分）</h2>
+  <div class="q">附加题题干占位（可较长，注意每多一行 +25px）。</div>
+  <div class="q">（1）小问占位？</div>
+  <div class="q">（2）小问占位？</div>
+  <div class="q">（要求写出推理和计算过程）</div>
+  <!-- 需要大片空白时直接写内联 height，用校验脚本反馈的余量把整页填满 -->
+  <div class="box" style="height:105mm"></div>
+  <div class="footer">第 5 页（共 5 页）</div>
+</div>
+
+<!-- ==================== 第二部分：标准答案 ====================
+     答案与解析必须整体位于学生卷之后，且另起新页：
+     新开 .sheet 即自动换页；class="flow" 表示本 sheet 允许自然跨页
+     （校验脚本对 flow sheet 只报预计页数，不判定溢出）。 -->
+<div class="sheet flow">
+  <h1 class="ans-h1">第二部分　标准答案</h1>
+  <div class="subtitle">《【占位】试卷名称》</div>
+
+  <h2>一、填一填（每空1分，共XX分）</h2>
+  <ol class="qlist">
+    <li>答案占位；答案占位；答案占位</li>
+    <li>答案占位（循环小数写作 0.4&#775;5&#775;）</li>
+  </ol>
+
+  <!-- 选择题答案用表格横排，行内不换页 -->
+  <h2>二、选一选（每题1分，共XX分）</h2>
+  <table>
+    <tr><th>题号</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th></tr>
+    <tr><td>答案</td><td>X</td><td>X</td><td>X</td><td>X</td><td>X</td><td>X</td><td>X</td><td>X</td></tr>
+  </table>
+
+  <h2>三、算一算（共XX分）</h2>
+  <h3>1. 直接写得数（8分）</h3>
+  <div class="grid4">
+    <div>算式占位 = 答案</div><div>算式占位 = 答案</div><div>算式占位 = 答案</div><div>算式占位 = 答案</div>
+  </div>
+  <h3>2. 列竖式计算（12分）</h3>
+  <div class="grid2c">
+    <div>（1）算式占位 = 答案</div>
+    <div>（2）算式占位 = 答案</div>
+  </div>
+  <h3>4. 脱式计算（14分）</h3>
+  <div class="grid2c">
+    <div>（1）算式占位 = 中间步骤 = <strong>答案</strong></div>
+    <div>（2）算式占位 = 中间步骤 = <strong>答案</strong></div>
+  </div>
+
+  <h2>四、解决问题（共XX分）</h2>
+  <ol class="qlist">
+    <li>
+      （1）算式占位 = 结果（单位）&nbsp;&nbsp;答：答语占位。<br>
+      （2）算式占位 = 结果（单位）&nbsp;&nbsp;答：答语占位。
+    </li>
+  </ol>
+
+  <h2>五、附加题（10分）</h2>
+  <div class="q">答案占位。</div>
+  <div class="q note">（完整推导见第三部分“家长版详细讲解”。）</div>
+</div>
+
+<!-- ==================== 第三部分：家长版详细讲解 ==================== -->
+<div class="sheet flow">
+  <h1 class="ans-h1">第三部分　家长版详细讲解</h1>
+  <div class="subtitle">（本部分请勿给孩子做题前查看；讲解中的“快速检查方法”是本卷训练重点）</div>
+
+  <h2>一、填一填</h2>
+
+  <!-- ---------- 解析条目：五段式，整条不允许被分页切断（.exp 自带 break-inside: avoid）
+       一条典型 .exp 约 130～180px，一页大约放 5～7 条 ---------- -->
+  <div class="exp">
+    <div class="t">第1题</div>
+    <div><span class="k">正确答案：</span>答案占位</div>
+    <div><span class="k">考查知识：</span>知识点占位（写清对应教材概念/规则）</div>
+    <div><span class="k">解题过程：</span>分步过程占位（①②③ 逐步写清，直接给家长照着讲）</div>
+    <div><span class="k">快速检查方法：</span>检查方法占位（如用乘法回代、估算判断数量级，10 秒内可完成）</div>
+    <div><span class="k">最容易犯的错误：</span>典型错误占位（写出错误答案长什么样，便于家长对照孩子的卷面）</div>
+  </div>
+
+  <div class="exp">
+    <div class="t">第2题</div>
+    <div><span class="k">正确答案：</span>答案占位</div>
+    <div><span class="k">考查知识：</span>知识点占位</div>
+    <div><span class="k">解题过程：</span>分步过程占位</div>
+    <div><span class="k">快速检查方法：</span>检查方法占位</div>
+    <div><span class="k">最容易犯的错误：</span>典型错误占位</div>
+  </div>
+</div>
+
+<!-- ==================== 错因诊断表（可与最后一段解析同页） ==================== -->
+<div class="sheet flow">
+  <h2>本套试卷错因诊断表</h2>
+  <div class="note" style="margin-bottom:2mm">错误代码：A 概念不理解｜B 小数点/位值错误｜C 数量级判断错误｜D 基础计算错误｜E 进位/退位错误｜F 运算顺序错误｜G 竖式对位错误｜H 单位换算错误｜I“最多/至少”取整错误｜J 题意理解/建模错误｜K 规律/性质错误｜L 抄错数、漏数字等执行错误</div>
+  <table>
+    <tr><th style="width:14%">题号</th><th style="width:28%">主要考查点</th><th style="width:12%">错误代码</th><th>如果做错，重点检查什么</th></tr>
+    <tr><td>一-1</td><td>考查点占位</td><td>A/J</td><td>检查建议占位</td></tr>
+    <tr><td>一-2</td><td>考查点占位</td><td>B/G</td><td>检查建议占位</td></tr>
+    <tr><td>二-1</td><td>考查点占位</td><td>C</td><td>检查建议占位</td></tr>
+    <tr><td>三-1</td><td>考查点占位</td><td>D/E</td><td>检查建议占位</td></tr>
+    <tr><td>四-1</td><td>考查点占位</td><td>I/J</td><td>检查建议占位</td></tr>
+  </table>
+</div>
+
+</body>
+</html>

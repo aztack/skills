@@ -1,0 +1,20 @@
+{
+  "name": "aztack-skills",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Aztack's agent skills for live, working and more",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aztack/skills.git"
+  },
+  "keywords": [],
+  "author": "aztack@163.com",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/aztack/skills/issues"
+  },
+  "homepage": "https://github.com/aztack/skills#readme"
+}

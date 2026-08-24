@@ -1,0 +1,75 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "试卷答案校验清单（verify_paper.py 输入）",
+  "description": "命题完成后，把全卷每一道需要算的题写成一条 item，交给 scripts/verify_paper.py 精确复算。顶层可以直接是 items 数组，也可以是 {meta, items} 对象。",
+  "type": ["object", "array"],
+  "properties": {
+    "meta": {
+      "type": "object",
+      "description": "可选的卷面信息，脚本不校验，仅供人阅读",
+      "properties": {
+        "title": {"type": "string"},
+        "grade": {"type": "string"},
+        "unit": {"type": "string"},
+        "total_score": {"type": "number"}
+      }
+    },
+    "items": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/item"}}
+  },
+  "definitions": {
+    "item": {
+      "type": "object",
+      "required": ["id", "type", "expected"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "题号，建议写成「大题-题号」，如 填空-3、竖式-2、解决问题-4-①，失败时按这个定位改题"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["expr", "round", "repeating", "floor_div", "ceil_div", "compare", "unit"],
+          "description": "expr=四则混合精确比较；round=四舍五入保留 digits 位；repeating=有限/循环小数判定；floor_div=最多·去尾；ceil_div=至少·进一；compare=大小关系；unit=单位换算"
+        },
+        "expr": {
+          "type": "string",
+          "description": "表达式，支持 + - * / ( ) 与小数，也接受 × ÷ 全角括号；expr/round/repeating 必填"
+        },
+        "left": {"type": "string", "description": "compare 左边表达式"},
+        "right": {"type": "string", "description": "compare 右边表达式"},
+        "total": {"type": ["number", "string"], "description": "floor_div/ceil_div 的总量，如总钱数、总重量"},
+        "unit": {"type": ["number", "string"], "description": "floor_div/ceil_div 的单位量，如单价、每份容量"},
+        "value": {"type": ["number", "string"], "description": "unit 类型待换算的数值"},
+        "from": {"type": "string", "description": "unit 类型源单位：kg/g/t、h/min/s、km/m/dm/cm/mm、L/mL、元/角/分"},
+        "to": {"type": "string", "description": "unit 类型目标单位，必须与 from 同类量"},
+        "digits": {"type": "integer", "minimum": 0, "description": "round 类型保留的小数位数"},
+        "expect_kind": {
+          "type": "string",
+          "enum": ["repeating", "terminating"],
+          "description": "可选。repeating 类型题目若要求商必须是循环小数，写 repeating，脚本会在结果为有限小数时报 WARN"
+        },
+        "expected": {
+          "type": ["number", "string"],
+          "description": "卷面标准答案。round 类型请写成带补零的字符串（如 \"3.00\"）；repeating 写成 \"7.(27)\"；compare 写 \">\"、\"<\" 或 \"=\""
+        },
+        "note": {"type": "string", "description": "可选备注，例如该题承载的易错点与错误代码，会原样打印便于人工复核"}
+      }
+    }
+  },
+  "examples": [
+    {
+      "meta": {"title": "五年级上册·小数除法综合巩固测试卷（示例）", "grade": "五年级上", "unit": "小数除法", "total_score": 100},
+      "items": [
+        {"id": "填空-2", "type": "round", "expr": "2.995", "digits": 2, "expected": "3.00", "note": "B 结果合理性/位数补零，错误代码 B2"},
+        {"id": "填空-5", "type": "unit", "value": 2.5, "from": "kg", "to": "g", "expected": 2500, "note": "F 单位换算"},
+        {"id": "选择-3", "type": "compare", "left": "3.6*0.98", "right": "3.6/0.98", "expected": "<", "note": "乘以小于 1 的数变小、除以小于 1 的数变大"},
+        {"id": "口算-4", "type": "expr", "expr": "0.56/10", "expected": 0.056, "note": "A 小数点移动方向"},
+        {"id": "竖式-1", "type": "expr", "expr": "12.6/0.9", "expected": 14, "note": "除数是小数，同时扩大 10 倍"},
+        {"id": "竖式-3", "type": "round", "expr": "7.6/1.1", "digits": 2, "expected": "6.91", "note": "保留两位小数需除到第三位"},
+        {"id": "竖式-4", "type": "repeating", "expr": "8/1.1", "expected": "7.(27)", "expect_kind": "repeating", "note": "循环小数写法"},
+        {"id": "脱式-5", "type": "expr", "expr": "9.6/0.8-3.5*2", "expected": 5, "note": "E 运算顺序，错序会得到看似合理的 4.9 之类结果"},
+        {"id": "解决问题-2", "type": "floor_div", "total": 21.5, "unit": 3.6, "expected": 5, "note": "C 最多问题，去尾法，商必须非整数"},
+        {"id": "解决问题-3", "type": "ceil_div", "total": 7.6, "unit": 0.9, "expected": 9, "note": "C 至少问题，进一法，商必须非整数"}
+      ]
+    }
+  ]
+}
