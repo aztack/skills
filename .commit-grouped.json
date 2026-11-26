@@ -3,6 +3,7 @@
   "scopes": [
     { "name": "engineering", "patterns": ["skills/engineering/"] },
     { "name": "parenting", "patterns": ["skills/parenting/"] },
+    { "name": "reading", "patterns": ["skills/reading/"] },
     { "name": "misc", "patterns": ["skills/misc/"] },
     { "name": "deprecated", "patterns": ["skills/deprecated/"] }
   ],
@@ -10,6 +11,7 @@
     "global",
     "engineering",
     "parenting",
+    "reading",
     "misc",
     "deprecated",
     "docs",
