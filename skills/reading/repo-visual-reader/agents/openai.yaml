@@ -1,0 +1,4 @@
+interface:
+  display_name: "Repo Visual"
+  short_description: "Generate architecture-evolution maps from code repos"
+  default_prompt: "Use $repo-visual to turn this repository into an offline architecture-evolution map."
