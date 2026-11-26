@@ -1,0 +1,18 @@
+{
+  "lang": "en",
+  "scopes": [
+    { "name": "engineering", "patterns": ["skills/engineering/"] },
+    { "name": "parenting", "patterns": ["skills/parenting/"] },
+    { "name": "misc", "patterns": ["skills/misc/"] },
+    { "name": "deprecated", "patterns": ["skills/deprecated/"] }
+  ],
+  "order": [
+    "global",
+    "engineering",
+    "parenting",
+    "misc",
+    "deprecated",
+    "docs",
+    "lock"
+  ]
+}
