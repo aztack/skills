@@ -35,17 +35,19 @@ flags：
 
 ## 推荐流程（agent）
 
+以下命令中的脚本路径相对本 `SKILL.md` 所在目录解析，并在目标仓库根目录执行。
+
 1. 先出计划 + 记录旧 SHA（把恢复信息展示给用户）：
    ```bash
-   .agents/skills/rebase-push/scripts/rebase-push.sh plan
+   <skill-dir>/scripts/rebase-push.sh plan
    ```
 2. 用户确认后执行（有未提交改动加 `--autostash`）：
    ```bash
-   .agents/skills/rebase-push/scripts/rebase-push.sh run --autostash
+   <skill-dir>/scripts/rebase-push.sh run --autostash
    ```
 3. 如需回滚，按 plan/run 打印的恢复命令操作，或先看：
    ```bash
-   .agents/skills/rebase-push/scripts/rebase-push.sh recovery-info
+   <skill-dir>/scripts/rebase-push.sh recovery-info
    ```
 
 rebase 到别的基底：`--onto main`；只 rebase 不推：`--no-push`。

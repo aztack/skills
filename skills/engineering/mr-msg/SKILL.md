@@ -20,7 +20,7 @@ When asked to generate an MR summary or summarize recent changes:
     *   `lang`: The language for the summary (default: `English`).
 
 2.  **Fetch Commits**:
-    Execute the script [`.agents/skills/mr-msg/scripts/get_commits.sh`](.agents/skills/mr-msg/scripts/get_commits.sh) with the extracted `to` and `from` parameters.
+    Execute [`scripts/get_commits.sh`](scripts/get_commits.sh) (resolved relative to this skill directory) from the target repository root with the extracted `to` and `from` parameters.
 
 3.  **Summarize**:
     *   Analyze the fetched commit messages.

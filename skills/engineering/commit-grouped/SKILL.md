@@ -15,9 +15,9 @@ disable-model-invocation: true
 
 1. **项目配置初始化**:
    - 检查项目根目录是否存在 `.commit-grouped.json`。
-   - 如果不存在，请阅读工作区结构，向用户提议一套适合该项目的 `scopes` 划分和提交 `order`，并在用户确认后将配置写入 `.commit-grouped.json`（可参考 `.agents/skills/commit-grouped/assets/default-config.json` 的格式）。
+   - 如果不存在，请阅读工作区结构，向用户提议一套适合该项目的 `scopes` 划分和提交 `order`，并在用户确认后将配置写入 `.commit-grouped.json`（可参考本技能目录下的 [assets/default-config.json](assets/default-config.json)）。
 2. **执行确定性分组脚本**:
-   - 运行命令: `node .agents/skills/commit-grouped/scripts/plan-commits.js`
+   - 在目标仓库根目录运行本技能目录下的脚本 `scripts/plan-commits.js`（`node <skill-dir>/scripts/plan-commits.js`）。
    - 该脚本会读取配置，执行 `git status`，并返回结构化的分组与排序结果。
 3. **意图理解与生成 Message**:
    - 针对脚本返回的每组文件，使用工具读取 `git diff <files>`，理解变更意图。
