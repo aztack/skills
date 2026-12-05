@@ -1,0 +1,4 @@
+interface:
+  display_name: "PDF Visual Reader"
+  short_description: "Generate offline cognitive maps from PDF books"
+  default_prompt: "Use $pdf-visual-reader to turn this PDF into an offline progressive cognitive map with page-cited evidence."

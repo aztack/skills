@@ -1,0 +1,45 @@
+{
+  "name": "aztack-skills",
+  "owner": {
+    "name": "aztack",
+    "email": "aztack@163.com"
+  },
+  "metadata": {
+    "description": "Aztack's agent skills for engineering, parenting, and reading"
+  },
+  "plugins": [
+    {
+      "name": "engineering",
+      "description": "Daily software engineering and Git workflow skills",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/engineering/commit-grouped",
+        "./skills/engineering/mr-msg",
+        "./skills/engineering/rebase-push"
+      ]
+    },
+    {
+      "name": "parenting",
+      "description": "Primary school math exam authoring, layout, and error-pattern skills",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/parenting/primary-school/math/math-exam-paper-generator",
+        "./skills/parenting/primary-school/math/math-exam-print-layout",
+        "./skills/parenting/primary-school/math/primary-math-error-patterns"
+      ]
+    },
+    {
+      "name": "reading",
+      "description": "Offline visual cognitive map readers for documents, PDFs, and repositories",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/reading/doc-visual-reader",
+        "./skills/reading/pdf-visual-reader",
+        "./skills/reading/repo-visual-reader"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Doc Visual Reader"
+  short_description: "Generate cognitive maps from Feishu documents"
+  default_prompt: "Use $doc-visual-reader to turn these Feishu documents into an offline cognitive-evolution map."
