@@ -1,9 +1,9 @@
 ---
-name: repo-visual
+name: repo-visual-reader
 description: Create a single-file, offline HTML “architecture evolution map” from a code repository, grounded in real files, symbols, commits, and diffs, with confidence-scored modules and relationships, stable stage inheritance, an audit drawer, and an exportable question board. Use for architecture archaeology, onboarding maps, or codebase visual explainers, not for generic file trees or commit logs.
 ---
 
-# Repo Visual
+# Repo Visual Reader
 
 Turn a code repository into a directly openable HTML artifact that shows how its architecture became what it is:
 
