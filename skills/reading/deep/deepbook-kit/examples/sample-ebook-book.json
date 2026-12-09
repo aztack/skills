@@ -1,0 +1,639 @@
+{
+  "schemaVersion": 1,
+  "bookId": "sample-ebook-distributed-data",
+  "version": 1,
+  "updatedAt": "2026-12-09T22:45:00+08:00",
+  "title": "数据系统底层原理 · 分层精读本（电子书示例）",
+  "subtitle": "把 600 页厚书压缩成 3 层可记忆心智模型：单机存储 → 多副本容错 → 事务与共识",
+  "source": {
+    "kind": "ebook",
+    "name": "《数据密集型系统设计精要》",
+    "version": "精读示例版",
+    "ref": "Ch1–Ch9 · 3 大模块",
+    "scope": "存储引擎、复制分片、事务隔离与共识算法",
+    "format": "EPUB / Markdown",
+    "analyzedAt": "2026-12-09"
+  },
+  "mentalModel": {
+    "oneLiner": "一切数据系统的架构差异，本质上都是对“写吞吐、读延迟、故障一致性”三难约束的分层权衡。",
+    "analogy": "像修建一座跨城图书馆：单馆书架排布决定找书快不快（L1），多地分馆抄录决定失火丢不丢书（L2），借还台并发排号决定账本乱不乱（L3）。",
+    "invariants": [
+      "追加写（LSM-Tree）天然偏爱高写吞吐，原地更新（B-Tree）天然偏爱稳定点查。",
+      "异步复制用“短暂过期读”换取低延迟；同步复制用“写入卡顿风险”换取零数据丢失。",
+      "网络延迟与分区不可消除，没有共识协议就无法在脑裂时选出唯一真相。"
+    ],
+    "readingOrder": "先看第 0 章全局知识分层图记住 3 层骨架，再逐层阅读每章开头的 30 秒心智卡与本层概念图，最后用「一次写请求如何穿越三层权衡」串联全书。"
+  },
+  "changelog": [
+    {
+      "version": 1,
+      "date": "2026-12-09",
+      "summary": "初版成书：将全书压缩为三层知识结构、跨层推演链路与核心理论取舍。"
+    }
+  ],
+  "chapters": [
+    {
+      "id": "ch-overview",
+      "type": "overview",
+      "badge": "00",
+      "tone": "teal",
+      "title": "全书心智模型与知识分层图",
+      "subtitle": "看完这张三层图，整本厚书的脉络就装进了脑子；想查哪块原理与原文出处，点对应层即可",
+      "readingMinutes": 3,
+      "diagram": {
+        "kind": "layered-stack",
+        "id": "diag-ebook-global",
+        "title": "全书三层知识架构图",
+        "subtitle": "从单机物理限制逐层向上推演到分布式协调；点右侧「进本章」直达详解",
+        "layers": [
+          {
+            "id": "layer-storage",
+            "chapterId": "ch-storage",
+            "badge": "L1",
+            "tone": "amber",
+            "name": "单机存储与索引层",
+            "tagline": "解决“落盘怎么写得快、查得稳”",
+            "nodes": [
+              {
+                "id": "eb-lsm",
+                "label": "LSM-Tree / SSTable",
+                "sub": "顺序追加写 + 后台归并",
+                "summary": "把随机写变成内存表 + 磁盘顺序追加，极大提升写入吞吐，代价是读放大与后台压缩抖动。",
+                "refs": ["第 3 章 §3.1 · p.76-82"],
+                "sectionId": "sec-lsm-btree"
+              },
+              {
+                "id": "eb-btree",
+                "label": "B-Tree 页式索引",
+                "sub": "固定页原地覆盖 + WAL",
+                "summary": "每条键只存在一处，读性能极其稳定且天然支持行锁，但随机写引发写放大。",
+                "refs": ["第 3 章 §3.1 · p.83-87"],
+                "sectionId": "sec-lsm-btree"
+              },
+              {
+                "id": "eb-olap",
+                "label": "行存 vs 列存",
+                "sub": "OLTP 点查 vs OLAP 聚合",
+                "summary": "按行存放利于单条记录更新，按列压缩利于扫描千万行统计某一列。",
+                "refs": ["第 3 章 §3.2 · p.95-102"],
+                "sectionId": "sec-olap"
+              }
+            ]
+          },
+          {
+            "id": "layer-dist",
+            "chapterId": "ch-dist",
+            "badge": "L2",
+            "tone": "blue",
+            "name": "多副本与分片扩展层",
+            "tagline": "解决“单机挂了怎么办、存不下怎么办”",
+            "nodes": [
+              {
+                "id": "eb-repl",
+                "label": "主从与多主复制",
+                "sub": "同步/异步复制延迟权衡",
+                "summary": "通过多副本实现容错与读扩展，但立刻引入复制延迟与读己之写一致性问题。",
+                "refs": ["第 5 章 §5.1-5.2 · p.152-168"],
+                "sectionId": "sec-repl"
+              },
+              {
+                "id": "eb-shard",
+                "label": "哈希与范围分片",
+                "sub": "热点打散 vs 范围扫描",
+                "summary": "把超出单机容量的数据拆到多台机器，需在负载均衡与跨分片查询间做权衡。",
+                "refs": ["第 6 章 §6.1 · p.201-212"],
+                "sectionId": "sec-shard"
+              }
+            ]
+          },
+          {
+            "id": "layer-tx",
+            "chapterId": "ch-tx",
+            "badge": "L3",
+            "tone": "indigo",
+            "name": "事务隔离与共识层",
+            "tagline": "解决“多人并发改与网络脑裂怎么办”",
+            "nodes": [
+              {
+                "id": "eb-iso",
+                "label": "隔离级别阶梯",
+                "sub": "RC → 快照隔离 → 可串行化",
+                "summary": "用不同强度的并发控制消灭脏读、写偏斜等竞态异常。",
+                "refs": ["第 7 章 §7.2 · p.233-260"],
+                "sectionId": "sec-isolation"
+              },
+              {
+                "id": "eb-cons",
+                "label": "共识与线性一致",
+                "sub": "Raft / Paxos 多数派裁决",
+                "summary": "在不可靠网络和节点失联前提下，确保所有存活节点对唯一主节点或日志顺序达成一致。",
+                "refs": ["第 9 章 §9.3 · p.345-368"],
+                "sectionId": "sec-consensus"
+              }
+            ]
+          }
+        ],
+        "crossCutting": [
+          {
+            "id": "eb-clock",
+            "label": "不可靠现实",
+            "sub": "网络延迟 · 时钟漂移 · GC 停顿",
+            "summary": "第 8 章核心洞见：分布式系统里没有任何全局同步时钟，也没有绝对准确的故障探测。",
+            "refs": ["第 8 章 · p.273-308"],
+            "chapterId": "ch-tradeoffs"
+          }
+        ],
+        "flows": [
+          { "id": "ef-1", "from": "eb-lsm", "to": "eb-repl", "label": "WAL 日志流复制", "detail": "单机预写日志天然成为主从复制的同步载体。" },
+          { "id": "ef-2", "from": "eb-repl", "to": "eb-cons", "label": "故障切主防脑裂", "detail": "主节点失联时必须靠共识协议选出唯一新主，避免双主同时接受写入。" }
+        ]
+      },
+      "sections": [
+        {
+          "id": "sec-map",
+          "title": "为什么全书可以压缩成这三层？",
+          "summary": "从单机物理定律出发，每突破一个物理瓶颈，就催生下一层的新问题。",
+          "blocks": [
+            {
+              "type": "markdown",
+              "content": "很多人读厚技术书容易迷失在几十个算法名词里。其实全书只沿着一条主线递进：\n1. **L1 单机层**先回答：磁盘和内存物理特性下，怎么组织字节流？\n2. **L2 分布层**再回答：一台机器放不下或会断电，怎么复制和切分？\n3. **L3 协同层**最后回答：多台机器并发读写又会断网，怎么守住数据正确性？"
+            }
+          ]
+        }
+      ],
+      "suggestedQuestions": [
+        "为什么说 LSM-Tree 的 WAL 与 L2 主从复制日志其实是同一种“有序事件日志”抽象？"
+      ]
+    },
+    {
+      "id": "ch-storage",
+      "type": "layer",
+      "layerId": "layer-storage",
+      "badge": "L1",
+      "tone": "amber",
+      "title": "单机存储与索引层",
+      "subtitle": "所有上层数据库的快与慢，根源都在两种磁盘数据结构：追加日志（LSM）与原地更新（B-Tree）",
+      "readingMinutes": 5,
+      "mentalModel": {
+        "oneLiner": "索引的本质是“用额外写入维护一份冗余目录，换取读取时不必全表扫描”。",
+        "responsibilities": [
+          "用 LSM-Tree 或 B-Tree 在读写放大之间做取舍",
+          "通过预写日志（WAL）保证断电可恢复",
+          "区分 OLTP 行存与 OLAP 列存的物理排布"
+        ],
+        "nonGoals": [
+          "不解决单机宕机后的跨机高可用（归 L2）",
+          "不处理跨机器分布式事务（归 L3）"
+        ],
+        "memoryHook": "LSM 像流水账本（记账飞快、查账翻多页），B-Tree 像活页目录夹（查账一步到位、改页麻烦）。"
+      },
+      "diagram": {
+        "kind": "layer-arch",
+        "id": "diag-ebook-l1",
+        "title": "L1 单机存储与索引层 · 核心概念图",
+        "subtitle": "两条经典存储路径的权衡对比；点击节点查看原文出处或发起追问",
+        "columns": [
+          {
+            "id": "col-write-opt",
+            "title": "1. 写优化流派 (LSM)",
+            "nodes": [
+              {
+                "id": "n-memtable",
+                "label": "MemTable + WAL",
+                "sub": "内存有序表 + 顺序日志",
+                "role": "concept",
+                "summary": "写入先顺序落 WAL 防崩溃，再插入内存红黑树/跳表，毫秒级返回。",
+                "refs": ["第 3 章 §3.1 · p.77"],
+                "sectionId": "sec-lsm-btree",
+                "confidence": "verified"
+              },
+              {
+                "id": "n-sstable",
+                "label": "SSTable 与后台压缩",
+                "sub": "不可变有序段定期归并",
+                "role": "method",
+                "summary": "内存满后刷成不可变有序文件，后台异步合并去重，配合布隆过滤器加速点查。",
+                "refs": ["第 3 章 §3.1 · p.79-81"],
+                "sectionId": "sec-lsm-btree",
+                "confidence": "verified"
+              }
+            ]
+          },
+          {
+            "id": "col-read-opt",
+            "title": "2. 读稳态流派 (B-Tree)",
+            "nodes": [
+              {
+                "id": "n-pages",
+                "label": "固定大小磁盘页 (4KB)",
+                "sub": "原地覆写 + 页分裂",
+                "role": "principle",
+                "summary": "按固定块原地修改树节点，通常 3–4 层即可索引 TB 级数据，点查极稳。",
+                "refs": ["第 3 章 §3.1 · p.83-85"],
+                "sectionId": "sec-lsm-btree",
+                "confidence": "verified"
+              }
+            ]
+          },
+          {
+            "id": "col-analytics",
+            "title": "3. 分析场景演进",
+            "nodes": [
+              {
+                "id": "n-colstore",
+                "label": "面向列存储 + 位图编码",
+                "sub": "只读查询涉及的几列",
+                "role": "method",
+                "summary": "把同一列的值紧挨着存，配合游程编码压缩，大幅降低宽表聚合 I/O。",
+                "refs": ["第 3 章 §3.2 · p.96-101"],
+                "sectionId": "sec-olap",
+                "confidence": "verified"
+              }
+            ]
+          }
+        ],
+        "downstream": [
+          { "id": "dn-l2", "label": "L2 多副本与分片层", "sub": "跨机复制 WAL", "chapterId": "ch-dist", "tone": "blue" }
+        ],
+        "edges": [
+          { "id": "e-l1-1", "from": "n-memtable", "to": "n-sstable", "label": "Flush 刷盘" },
+          { "id": "e-l1-2", "from": "n-sstable", "to": "n-colstore", "label": "批量转入数仓", "style": "dashed" },
+          { "id": "e-l1-3", "from": "n-pages", "to": "dn-l2", "label": "WAL 日志同步" }
+        ]
+      },
+      "sections": [
+        {
+          "id": "sec-lsm-btree",
+          "title": "LSM-Tree 与 B-Tree 的本质权衡",
+          "summary": "没有绝对赢家：写多读少选 LSM，强事务与稳定尾延迟选 B-Tree。",
+          "blocks": [
+            {
+              "type": "quote",
+              "source": "《数据密集型系统设计精要》第 3 章",
+              "location": "§3.1 存储引擎对比 · p.86",
+              "caption": "原作者对两类存储引擎取舍的核心总结",
+              "confidence": "verified",
+              "text": "作为经验法则：LSM-Tree 通常在写入上更快，而 B-Tree 在读取上通常更快且延迟更可预测；同时 B-Tree 每个键只在索引中出现一次，使其天然更容易提供强事务锁语义。"
+            },
+            {
+              "type": "table",
+              "caption": "LSM-Tree vs B-Tree 核心维度对照",
+              "headers": ["维度", "LSM-Tree (RocksDB / Cassandra)", "B-Tree (PostgreSQL / MySQL InnoDB)"],
+              "rows": [
+                ["**写入模式**", "顺序追加写，高吞吐", "随机原地覆盖，写放大较高"],
+                ["**读取尾延迟**", "受后台 Compaction 争抢 I/O 影响", "极其稳定，通常 3–4 次页跳转"],
+                ["**空间占用**", "压缩率更高，碎片少", "页分裂后存在内部空闲碎片"]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sec-olap",
+          "title": "为什么分析型查询必须走向列式存储？",
+          "summary": "当一张表有 100 列、但报表只统计其中 3 列时，行存会浪费 97% 的磁盘带宽。",
+          "blocks": [
+            {
+              "type": "markdown",
+              "content": "列存把每一列单独存成文件，不仅跳过无关列，而且同一列往往包含大量重复枚举值（如国家、状态），配合**位图编码 + 游程压缩**可把体积压到原来的 1/10。"
+            }
+          ]
+        }
+      ],
+      "suggestedQuestions": [
+        "现代数据库有没有把 B-Tree 与 LSM-Tree 优势结合的折中方案（例如 Bw-Tree 或分层冷热存储）？"
+      ]
+    },
+    {
+      "id": "ch-dist",
+      "type": "layer",
+      "layerId": "layer-dist",
+      "badge": "L2",
+      "tone": "blue",
+      "title": "多副本与分片扩展层",
+      "subtitle": "走出单机后必须面对的两件事：把同一份数据抄多份（复制）与把大数据拆开存（分片）",
+      "readingMinutes": 4,
+      "mentalModel": {
+        "oneLiner": "复制为了容错和就近读，分片为了突破单机容量和写入天花板。",
+        "responsibilities": [
+          "管理主从/多主/无主三种复制拓扑",
+          "通过读己之写、单调读等保证缓解异步复制延迟体感",
+          "按范围或哈希切分数据，平衡热点与跨区查询成本"
+        ],
+        "nonGoals": [
+          "不保证多行跨分片事务隔离（归 L3）",
+          "不解决网络分区下的全局唯一共识（归 L3）"
+        ],
+        "memoryHook": "复制是“多抄几本防失火”，分片是“把百科全书拆成 A–Z 分册摆在不同书架”。"
+      },
+      "diagram": {
+        "kind": "layer-arch",
+        "id": "diag-ebook-l2",
+        "title": "L2 多副本与分片层 · 核心机制图",
+        "subtitle": "复制解决高可用，分片解决可扩展，两者在生产中通常叠加使用",
+        "upstream": [
+          { "id": "up-l1", "label": "L1 单机存储层", "sub": "WAL 日志流", "chapterId": "ch-storage", "tone": "amber" }
+        ],
+        "columns": [
+          {
+            "id": "col-repl",
+            "title": "1. 数据复制策略",
+            "nodes": [
+              {
+                "id": "n-leader",
+                "label": "单主异步/半同步",
+                "sub": "主写从读 · 延迟可见性",
+                "role": "core",
+                "summary": "最常见模式：所有写入走主节点，从节点异步追日志，需在应用层处理“读己之写”。",
+                "refs": ["第 5 章 §5.1 · p.154-164"],
+                "sectionId": "sec-repl",
+                "confidence": "verified"
+              },
+              {
+                "id": "n-quorum",
+                "label": "无主多数派 (W+R>N)",
+                "sub": "容忍单节点宕机但存并发冲突",
+                "role": "principle",
+                "summary": "客户端并发读写多个副本，依靠版本号与读修复收敛，但仍无法杜绝边界竞态。",
+                "refs": ["第 5 章 §5.3 · p.178-186"],
+                "sectionId": "sec-repl",
+                "confidence": "verified"
+              }
+            ]
+          },
+          {
+            "id": "col-shard",
+            "title": "2. 分片与路由",
+            "nodes": [
+              {
+                "id": "n-hash",
+                "label": "键哈希分片",
+                "sub": "打散热点 · 牺牲范围查询",
+                "role": "method",
+                "summary": "通过对键做哈希把写入均匀打散，但无法直接做相邻键区间扫描。",
+                "refs": ["第 6 章 §6.1 · p.203-206"],
+                "sectionId": "sec-shard",
+                "confidence": "verified"
+              }
+            ]
+          }
+        ],
+        "downstream": [
+          { "id": "dn-l3", "label": "L3 事务与共识层", "sub": "防脑裂与写偏斜", "chapterId": "ch-tx", "tone": "indigo" }
+        ],
+        "edges": [
+          { "id": "e-l2-1", "from": "up-l1", "to": "n-leader", "label": "复制日志" },
+          { "id": "e-l2-2", "from": "n-leader", "to": "n-hash", "label": "每分片独立主从" },
+          { "id": "e-l2-3", "from": "n-quorum", "to": "dn-l3", "label": "需强一致时升级共识", "style": "dashed" }
+        ]
+      },
+      "sections": [
+        {
+          "id": "sec-repl",
+          "title": "异步复制的三类经典体感异常",
+          "summary": "记住这三个词：读己之写、单调读、一致前缀读。",
+          "blocks": [
+            {
+              "type": "quote",
+              "source": "《数据密集型系统设计精要》第 5 章",
+              "location": "§5.2 复制延迟问题 · p.162",
+              "caption": "最终一致性之所以折磨业务代码，核心就在异步从库滞后",
+              "confidence": "verified",
+              "text": "如果用户刚提交一条评论，刷新页面却落到了尚未同步的从库上看到评论消失，就会误以为数据丢失——因此至少对用户自己刚改的数据要路由到主库（Read-Your-Writes）。"
+            }
+          ]
+        },
+        {
+          "id": "sec-shard",
+          "title": "分片键决定系统上限：防热点与二级索引",
+          "summary": "哈希分片挡不住“顶流明星发微博”式的单键极端热点，此时需要加随机盐拆分写。",
+          "blocks": [
+            {
+              "type": "markdown",
+              "content": "分片最容易踩的坑不是主键查询，而是**二级索引**：本地二级索引写入快但查询要广播所有分片（Scatter/Gather），全局二级索引查得快但写入要跨分片异步维护。"
+            }
+          ]
+        }
+      ],
+      "suggestedQuestions": [
+        "为什么严格满足 W+R>N 的无主多数派读写，在存在宽松仲裁或并发写入时依然可能读到旧值？"
+      ]
+    },
+    {
+      "id": "ch-tx",
+      "type": "layer",
+      "layerId": "layer-tx",
+      "badge": "L3",
+      "tone": "indigo",
+      "title": "事务隔离与共识层",
+      "subtitle": "守住正确性的最后防线：在并发读写与网络分区下不丢钱、不双主",
+      "readingMinutes": 5,
+      "mentalModel": {
+        "oneLiner": "弱隔离级别隐藏着微妙的写偏斜，而网络分区下只有多数派共识能裁决唯一真相。",
+        "responsibilities": [
+          "辨别读已提交、快照隔离、可串行化各自防得住与防不住的异常",
+          "用共识协议（Raft/Paxos）实现可靠选主、原子广播与 Fencing Token"
+        ],
+        "nonGoals": [
+          "不为了追求理论完美把所有只读查询都强行串行化（需按业务分级）"
+        ],
+        "memoryHook": "单机并发防“写偏斜”，跨机容错防“双主脑裂”。"
+      },
+      "diagram": {
+        "kind": "layer-arch",
+        "id": "diag-ebook-l3",
+        "title": "L3 事务隔离与共识层 · 概念图",
+        "subtitle": "从单机并发隔离到跨节点共识，逐级加固正确性防线",
+        "upstream": [
+          { "id": "up-l2", "label": "L2 多副本分片层", "sub": "多节点并发与切主", "chapterId": "ch-dist", "tone": "blue" }
+        ],
+        "columns": [
+          {
+            "id": "col-iso",
+            "title": "1. 并发隔离阶梯",
+            "nodes": [
+              {
+                "id": "n-mvcc",
+                "label": "快照隔离 (MVCC)",
+                "sub": "读不阻塞写 · 仍存在写偏斜",
+                "role": "concept",
+                "summary": "每个事务看到一致的时间点快照，消除不可重复读，但两事务修改不同行时仍可破坏全局约束。",
+                "refs": ["第 7 章 §7.2 · p.237-246"],
+                "sectionId": "sec-isolation",
+                "confidence": "verified"
+              },
+              {
+                "id": "n-ssi",
+                "label": "可串行化 (2PL / SSI)",
+                "sub": "等价于串行执行的最强隔离",
+                "role": "principle",
+                "summary": "悲观两阶段锁（2PL）或乐观可串行化快照隔离（SSI）彻底消除写偏斜与幻读。",
+                "refs": ["第 7 章 §7.3 · p.252-261"],
+                "sectionId": "sec-isolation",
+                "confidence": "verified"
+              }
+            ]
+          },
+          {
+            "id": "col-cons",
+            "title": "2. 分布式共识",
+            "nodes": [
+              {
+                "id": "n-raft",
+                "label": "全序广播 / Raft 共识",
+                "sub": "多数派投票 + 任期号防脑裂",
+                "role": "core",
+                "summary": "所有节点按完全一致的顺序交付状态变更；每次选主递增单调任期号作为 Fencing Token。",
+                "refs": ["第 9 章 §9.3 · p.352-366"],
+                "sectionId": "sec-consensus",
+                "confidence": "verified"
+              }
+            ]
+          }
+        ],
+        "edges": [
+          { "id": "e-l3-1", "from": "up-l2", "to": "n-mvcc", "label": "单节点多版本" },
+          { "id": "e-l3-2", "from": "n-mvcc", "to": "n-ssi", "label": "消除写偏斜" },
+          { "id": "e-l3-3", "from": "up-l2", "to": "n-raft", "label": "多副本自动选主", "style": "dashed" }
+        ]
+      },
+      "sections": [
+        {
+          "id": "sec-isolation",
+          "title": "快照隔离为什么挡不住“写偏斜（Write Skew）”？",
+          "summary": "两位值班医生同时请假，各自改自己的那一行，快照隔离认为无写写冲突却破坏了“至少一人值班”约束。",
+          "blocks": [
+            {
+              "type": "callout",
+              "variant": "invariant",
+              "title": "记忆口诀",
+              "content": "快照隔离只检测**写同一行**的冲突；当业务约束跨越多行（如库存总量、至少一人值班）时，必须用 `SELECT ... FOR UPDATE` 显式物化冲突，或升级到 **SSI 可串行化隔离**。"
+            }
+          ]
+        },
+        {
+          "id": "sec-consensus",
+          "title": "共识算法的本质：全序广播 + 单调任期号",
+          "summary": "不要把 Raft/Paxos 背成死公式，记住它本质上是在做一件事：让多数派就“下一条日志是什么”达成唯一决议。",
+          "blocks": [
+            {
+              "type": "quote",
+              "source": "《数据密集型系统设计精要》第 9 章",
+              "location": "§9.3 共识与线性一致 · p.364",
+              "caption": "为什么共识、线性一致寄存器与全序广播在理论上等价",
+              "confidence": "verified",
+              "text": "如果一个系统能保证每条消息都按完全相同的顺序送达所有副本（全序广播），就能把复制状态机、选主与分布式锁全部建立在同一块基石之上。"
+            }
+          ]
+        }
+      ],
+      "suggestedQuestions": [
+        "在真实业务里，什么时候值得为 SSI 或 Raft 付出跨机房延迟代价，什么时候应该改用业务补偿（Saga）？"
+      ]
+    },
+    {
+      "id": "ch-flows",
+      "type": "flows",
+      "badge": "主线",
+      "tone": "emerald",
+      "title": "跨层推演：一次高并发扣款如何穿越三层",
+      "subtitle": "把 L1 存储、L2 复制、L3 隔离与共识串成一条端到端推演链",
+      "readingMinutes": 3,
+      "diagram": {
+        "kind": "flow-walkthrough",
+        "id": "flow-ebook-deduct",
+        "title": "推演链路：一次并发余额扣减背后的三层协同",
+        "subtitle": "逐步点击「下一步」观察每层分别守住哪条底线",
+        "lanes": [
+          { "id": "layer-tx", "badge": "L3", "name": "事务隔离与共识层", "tone": "indigo", "chapterId": "ch-tx" },
+          { "id": "layer-dist", "badge": "L2", "name": "多副本与分片层", "tone": "blue", "chapterId": "ch-dist" },
+          { "id": "layer-storage", "badge": "L1", "name": "单机存储与索引层", "tone": "amber", "chapterId": "ch-storage" }
+        ],
+        "steps": [
+          {
+            "id": "es-1",
+            "lane": "layer-tx",
+            "actor": "事务隔离控制",
+            "action": "校验账户约束并防写偏斜",
+            "payload": "TX Begin (SSI / FOR UPDATE)",
+            "detail": "在 L3 对账户行加锁或开启 SSI 依赖追踪，防止两笔并发扣款同时读到足够余额导致透支。",
+            "refs": ["第 7 章 §7.2 · p.246"],
+            "failureBranch": "若检测到并发写冲突，中止后一个事务并提示客户端重试。"
+          },
+          {
+            "id": "es-2",
+            "lane": "layer-storage",
+            "actor": "单机存储引擎",
+            "action": "顺序追加 WAL 并更新索引页",
+            "payload": "WAL fsync + B-Tree/MemTable",
+            "detail": "先将扣款变更顺序刷入 WAL 落盘，再更新内存索引结构，保证机器断电不丢账。",
+            "refs": ["第 3 章 §3.1 · p.85"],
+            "failureBranch": "磁盘写入失败直接回滚事务，不向上游确认提交。"
+          },
+          {
+            "id": "es-3",
+            "lane": "layer-dist",
+            "actor": "主从/多数派复制",
+            "action": "将 WAL 条目同步到多数派副本",
+            "payload": "Replicate Log → Quorum ACK",
+            "detail": "把单机 WAL 通过复制流同步给其他机房副本；等多数派落盘后再向客户端确认成功。",
+            "refs": ["第 5 章 §5.1 · p.156"],
+            "failureBranch": "若主节点突然失联，L3 共识协议选出拥有最新已提交日志的从节点继任新主。"
+          },
+          {
+            "id": "es-4",
+            "lane": "layer-tx",
+            "actor": "任期号兜底",
+            "action": "旧主复活写入被任期号拦截",
+            "payload": "Epoch/Fencing Token Check",
+            "detail": "即使旧主从 GC 停顿中醒来试图继续写入，其携带的旧任期号会被下游存储直接拒绝。",
+            "refs": ["第 8 章 §8.2 · p.301"],
+            "failureBranch": "未做 Fencing Token 校验时，旧主复活将引发数据静默覆盖（经典暗坑）。"
+          }
+        ]
+      },
+      "sections": [
+        {
+          "id": "sec-synth",
+          "title": "一条线记住全书",
+          "summary": "L1 保单机不丢，L2 保机房断电不丢，L3 保并发与脑裂不乱。",
+          "blocks": [
+            {
+              "type": "callout",
+              "variant": "insight",
+              "title": "合上书带走的三句话",
+              "content": "以后遇到任何新型数据库或中间件，只要顺着这三问拆解——**底层是 LSM 还是 B-Tree？复制是单主还是多数派？并发与切主靠什么隔离/共识？**——10 分钟就能看透其八成本质。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ch-tradeoffs",
+      "type": "tradeoffs",
+      "badge": "⚡",
+      "tone": "rose",
+      "title": "核心取舍与批判性审视",
+      "subtitle": "原书结论不是教条：识别每个方案隐藏的前提与适用边界",
+      "readingMinutes": 2,
+      "sections": [
+        {
+          "id": "sec-eb-tradeoffs",
+          "title": "三大黄金取舍总结",
+          "summary": "所有架构争论，归根结底都是在下面三对矛盾里选边站。",
+          "blocks": [
+            {
+              "type": "table",
+              "caption": "全书核心取舍速查表",
+              "headers": ["矛盾维度", "偏性能/可用性选择", "偏强一致/简单性选择", "决策风向标"],
+              "rows": [
+                ["**单机结构**", "LSM-Tree（顺序写高吞吐）", "B-Tree（点查稳、行锁简单）", "写占比 > 50% 优先考虑 LSM"],
+                ["**副本同步**", "异步复制（写入快、容忍从库慢）", "同步/多数派（故障零丢数）", "金融账务必选多数派，推荐/日志可异步"],
+                ["**并发控制**", "快照隔离 + 业务幂等", "SSI / 2PL 可串行化", "涉及跨行总额不变量时升级强隔离"]
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
