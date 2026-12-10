@@ -1,0 +1,962 @@
+{
+  "schemaVersion": 1,
+  "bookId": "sample-taskrunner-main",
+  "version": 1,
+  "updatedAt": "2026-12-09T15:30:00+08:00",
+  "title": "TaskRunner 系统架构深度解析（示例书）",
+  "subtitle": "从请求接入、DAG 编排到无状态沙箱执行的四层解耦设计",
+  "repo": {
+    "name": "acme/taskrunner",
+    "branch": "main",
+    "commit": "7f3c91a",
+    "scope": "cmd/ + pkg/sched/ + pkg/exec/ + pkg/store/",
+    "language": "Go",
+    "analyzedAt": "2026-12-09"
+  },
+  "mentalModel": {
+    "oneLiner": "把异步作业抽象为无环任务图（DAG），通过租约机制派发给无状态 Worker 沙箱执行，并保证所有状态变更先落库再通知。",
+    "analogy": "像一家现代化快递分拨中心：前台收件验单（L1）→ 调度塔台拆单排班控流（L2）→ 无状态货车领单跑沙箱（L3）→ 账本与件仓持久落盘（L4）。",
+    "invariants": [
+      "先写持久化事务，再发内存就绪通知：任何节点崩溃都不会出现“幽灵执行”或丢单。",
+      "Worker 严格无状态：只认租约（Lease），心跳超时自动由 L2 回收并重派。",
+      "严禁跨层直连存储：L1 接入层与 L3 执行层绝不直接写业务表，所有状态跃迁由 L2 统一裁决。"
+    ],
+    "readingOrder": "先看本章全局分层图记住 4 层名字与边界，再依次翻阅 L1 → L4 每章开头的 30 秒心智卡与本层图；最后用跨层主链路把四层串起来。"
+  },
+  "changelog": [
+    {
+      "version": 1,
+      "date": "2026-12-09",
+      "summary": "初版成书：完成四层分层架构图、每层内部架构拆解、2 条跨层核心主链路与关键设计权衡。"
+    }
+  ],
+  "chapters": [
+    {
+      "id": "ch-overview",
+      "type": "overview",
+      "badge": "00",
+      "tone": "teal",
+      "title": "全局心智模型与系统分层图",
+      "subtitle": "用一张简化分层图记住整个系统的骨架——以后想看哪块细节，直接点对应层进章节",
+      "readingMinutes": 3,
+      "diagram": {
+        "kind": "layered-stack",
+        "id": "diag-global-stack",
+        "title": "全局系统四层架构图",
+        "subtitle": "自顶向下严格单向依赖；点击右侧「进本章」阅读该层详解，点击组件可看职责或追问",
+        "layers": [
+          {
+            "id": "layer-entry",
+            "chapterId": "ch-entry",
+            "badge": "L1",
+            "tone": "teal",
+            "name": "接入与协议层",
+            "tagline": "统一鉴权、协议翻译与幂等入口",
+            "nodes": [
+              {
+                "id": "g-gw",
+                "label": "API Gateway",
+                "sub": "HTTP / gRPC 路由",
+                "summary": "统一承载外部 REST 与内部 gRPC 请求，注入 TraceID 与租户上下文。",
+                "files": ["cmd/server/router.go:L22-L68"],
+                "sectionId": "sec-gateway"
+              },
+              {
+                "id": "g-auth",
+                "label": "Auth & Quota Guard",
+                "sub": "JWT 验签 + 入口限流",
+                "summary": "在进入核心调度前拦截非法 Token 与突刺流量。",
+                "files": ["pkg/api/auth_mw.go:L15-L54"],
+                "sectionId": "sec-idempotency"
+              },
+              {
+                "id": "g-idem",
+                "label": "幂等收件箱",
+                "sub": "Idempotency-Key 去重",
+                "summary": "避免客户端网络重试导致重复建单，24h 窗口内直接复用已有 RunID。",
+                "files": ["pkg/api/idempotency.go:L30-L82"],
+                "sectionId": "sec-idempotency"
+              }
+            ]
+          },
+          {
+            "id": "layer-sched",
+            "chapterId": "ch-sched",
+            "badge": "L2",
+            "tone": "blue",
+            "name": "编排调度层",
+            "tagline": "DAG 拆解、配额闸门与租约状态机",
+            "nodes": [
+              {
+                "id": "g-dag",
+                "label": "DAG 构建与环检测",
+                "sub": "静态拓扑校验",
+                "summary": "提交时完成 Kahn 拓扑排序，立即拒绝环依赖并找出首批零入度步骤。",
+                "files": ["pkg/sched/dag.go:L24-L90"],
+                "sectionId": "sec-dag"
+              },
+              {
+                "id": "g-fsm",
+                "label": "状态机与租约调度",
+                "sub": "READY → LEASED → DONE",
+                "summary": "掌控全系统唯一合法的状态迁移表，定期巡检超时租约并触发退避重试。",
+                "files": ["pkg/sched/fsm.go:L18-L105"],
+                "sectionId": "sec-fsm"
+              },
+              {
+                "id": "g-quota",
+                "label": "租户公平队列",
+                "sub": "令牌桶并发配额",
+                "summary": "按租户维度隔离并发配额，避免单个大作业饿死其他租户。",
+                "files": ["pkg/sched/quota.go:L12-L60"],
+                "sectionId": "sec-quota"
+              }
+            ]
+          },
+          {
+            "id": "layer-exec",
+            "chapterId": "ch-exec",
+            "badge": "L3",
+            "tone": "indigo",
+            "name": "无状态执行层",
+            "tagline": "拉取租约、沙箱隔离运行与心跳上报",
+            "nodes": [
+              {
+                "id": "g-poller",
+                "label": "Worker 领单器",
+                "sub": "长轮询 Pull 领单",
+                "summary": "Worker 仅按本地空闲槽位主动拉单，天然实现背压，绝不被中心推送压垮。",
+                "files": ["pkg/exec/poller.go:L28-L77"],
+                "sectionId": "sec-pull"
+              },
+              {
+                "id": "g-sandbox",
+                "label": "隔离沙箱运行器",
+                "sub": "超时/内存硬限制",
+                "summary": "在独立子进程/容器 cgroup 中运行用户步骤，实时采集标准输出流。",
+                "files": ["pkg/exec/sandbox.go:L40-L112"],
+                "sectionId": "sec-sandbox"
+              },
+              {
+                "id": "g-hb",
+                "label": "租约心跳续期器",
+                "sub": "每 10s 续期与结果回传",
+                "summary": "任务执行期间异步续约；若续约连续失败则主动中止沙箱防脑裂。",
+                "files": ["pkg/exec/heartbeat.go:L19-L65"],
+                "sectionId": "sec-sandbox"
+              }
+            ]
+          },
+          {
+            "id": "layer-store",
+            "chapterId": "ch-store",
+            "badge": "L4",
+            "tone": "amber",
+            "name": "状态与存储底座",
+            "tagline": "ACID 元数据事务、事件日志与产物存储",
+            "nodes": [
+              {
+                "id": "g-pg",
+                "label": "关系元数据仓",
+                "sub": "Runs / Steps / Leases",
+                "summary": "唯一权威状态源，通过乐观锁版本号与行级租约防止并发重复派单。",
+                "files": ["pkg/store/pg_repo.go:L35-L120"],
+                "sectionId": "sec-tx"
+              },
+              {
+                "id": "g-wal",
+                "label": "Outbox 事件表",
+                "sub": "事务内写事件防丢",
+                "summary": "状态变更与事件投递放在同一数据库事务，后台中继异步推入通知总线。",
+                "files": ["pkg/store/outbox.go:L14-L58"],
+                "sectionId": "sec-outbox"
+              },
+              {
+                "id": "g-blob",
+                "label": "日志与产物对象库",
+                "sub": "大体积 stdout/artifact",
+                "summary": "大日志和输出文件直写对象存储，元数据表仅保存 URI 指针避免 DB 膨胀。",
+                "files": ["pkg/store/blob.go:L10-L44"],
+                "sectionId": "sec-outbox"
+              }
+            ]
+          }
+        ],
+        "crossCutting": [
+          {
+            "id": "cc-obs",
+            "label": "可观测与配置",
+            "sub": "TraceID 透传 · 指标 · 特性开关",
+            "summary": "通过 context.Context 贯穿 L1–L4：每条日志、SQL 与沙箱执行自动携带 RunID 与 TraceID。",
+            "files": ["pkg/telemetry/otel.go:L1-L48"],
+            "chapterId": "ch-tradeoffs"
+          }
+        ],
+        "flows": [
+          { "id": "gf-1", "from": "g-gw", "to": "g-dag", "label": "Normalized TaskSpec", "detail": "L1 将外部协议转为内部标准 TaskSpec 并携带幂等键交由 L2 建图。" },
+          { "id": "gf-2", "from": "g-quota", "to": "g-poller", "label": "Step Lease (Pull)", "style": "dashed", "detail": "L3 Worker 按空闲槽位主动拉取 L2 放行的可执行 Step 租约。" },
+          { "id": "gf-3", "from": "g-fsm", "to": "g-pg", "label": "状态事务 + Outbox", "detail": "L2 所有状态流转在同一 ACID 事务内落盘并写入 Outbox。" },
+          { "id": "gf-4", "from": "g-sandbox", "to": "g-blob", "label": "流式日志/产物", "style": "dashed", "detail": "L3 沙箱将大体积日志直传对象存储，只向 L2 回传摘要与 URI。" }
+        ]
+      },
+      "sections": [
+        {
+          "id": "sec-why-four",
+          "title": "为什么是这四层，而不是直接“接口接队列跑 Worker”？",
+          "summary": "把“协议变化”“编排状态正确性”“不可信代码隔离”“持久化一致性”四个变化轴彻底拆开。",
+          "blocks": [
+            {
+              "type": "markdown",
+              "content": "多数异步任务系统早期只是 `HTTP Handler → Redis Queue → Worker`，一旦引入**多步骤依赖（DAG）**、**超时回收**与**租户公平性**，逻辑就会在队列消费者里迅速腐烂。\n\nTaskRunner 的核心设计是把系统拆成四个独立演化的层：每一层只对一个核心问题负责，且只允许**自上而下**或经由明确契约交互。"
+            },
+            {
+              "type": "table",
+              "caption": "四层速记对照表（脑图骨架）",
+              "headers": ["层级", "一句话职责", "核心抽象", "最怕出什么事"],
+              "rows": [
+                ["**L1 接入层**", "把脏外部请求洗成干净标准单", "`TaskSpec` + `IdempotencyKey`", "客户端重试造成重复建单"],
+                ["**L2 编排层**", "算清依赖、控住并发、管好状态机", "`DAG` + `Lease` + `TokenBucket`", "脑裂重跑 / 大租户饿死小租户"],
+                ["**L3 执行层**", "领单、隔离运行、按时续命", "`Sandbox` + `Heartbeat`", "失控任务打爆宿主机内存/CPU"],
+                ["**L4 存储层**", "让状态和事件在崩机后仍一致", "`OptimisticLock` + `Outbox`", "DB 写成功但队列通知丢失"]
+              ]
+            }
+          ]
+        }
+      ],
+      "suggestedQuestions": [
+        "如果以后要接入 Kafka 触发任务，是应该在 L1 新增适配器，还是直接让 L2 消费消息？",
+        "全系统为什么选择 Pull 领单模型而不是中心 Push 推送模型？延迟代价有多大？"
+      ]
+    },
+    {
+      "id": "ch-entry",
+      "type": "layer",
+      "layerId": "layer-entry",
+      "badge": "L1",
+      "tone": "teal",
+      "title": "接入与协议层",
+      "subtitle": "守住系统边界：统一外部协议、拦截非法流量、用幂等收件箱挡住客户端重试",
+      "readingMinutes": 4,
+      "mentalModel": {
+        "oneLiner": "系统的门卫与前台：把五花八门的外部请求洗干净、去完重，再翻译成内部唯一的 TaskSpec。",
+        "responsibilities": [
+          "统一承载 HTTP REST 与内部 gRPC 两种入口协议",
+          "执行 JWT 鉴权、租户识别与入口突发限流",
+          "基于 Idempotency-Key 实现 24 小时提交幂等"
+        ],
+        "nonGoals": [
+          "不解析步骤间 DAG 依赖关系（归 L2）",
+          "不直接查询或修改 Runs/Steps 业务表（必须经 L2 接口）"
+        ],
+        "memoryHook": "像医院挂号台：核对医保卡、避免重复挂同一个号，但绝不亲自给病人开药。"
+      },
+      "diagram": {
+        "kind": "layer-arch",
+        "id": "diag-layer-entry",
+        "title": "L1 接入与协议层 · 内部架构图",
+        "subtitle": "从外部请求到标准 TaskSpec 的三段流水线；点任意组件可跳到下方详解或发起追问",
+        "upstream": [
+          { "id": "up-client", "label": "外部调用方", "sub": "SDK / CLI / Webhook", "tone": "slate" }
+        ],
+        "columns": [
+          {
+            "id": "col-proto",
+            "title": "1. 协议适配",
+            "nodes": [
+              {
+                "id": "l1-http",
+                "label": "HTTP Router",
+                "sub": "REST /v1/tasks",
+                "role": "entry",
+                "summary": "解析 JSON 请求体、注入 X-Trace-Id 并统一错误码格式。",
+                "files": ["cmd/server/router.go:L22-L68"],
+                "sectionId": "sec-gateway",
+                "confidence": "verified"
+              },
+              {
+                "id": "l1-grpc",
+                "label": "gRPC Server",
+                "sub": "内部高频调用入口",
+                "role": "entry",
+                "summary": "面向内部微服务的高吞吐 Protobuf 入口，与 HTTP 共享同一套中间件链。",
+                "files": ["cmd/server/grpc.go:L18-L55"],
+                "sectionId": "sec-gateway",
+                "confidence": "verified"
+              }
+            ]
+          },
+          {
+            "id": "col-guard",
+            "title": "2. 边界防线",
+            "nodes": [
+              {
+                "id": "l1-auth",
+                "label": "鉴权与限流链",
+                "sub": "JWT + 入口 QPS 保护",
+                "role": "policy",
+                "summary": "解析租户身份与权限范围，保护下游编排器不被异常流量打满。",
+                "files": ["pkg/api/auth_mw.go:L15-L54"],
+                "sectionId": "sec-idempotency",
+                "confidence": "verified"
+              },
+              {
+                "id": "l1-idem",
+                "label": "幂等收件箱",
+                "sub": "Key → RunID 映射",
+                "role": "store",
+                "summary": "先查幂等键缓存与唯一索引；命中直接返回原 RunID 与当前状态。",
+                "files": ["pkg/api/idempotency.go:L30-L82"],
+                "sectionId": "sec-idempotency",
+                "confidence": "verified"
+              }
+            ]
+          },
+          {
+            "id": "col-norm",
+            "title": "3. 归一化翻译",
+            "nodes": [
+              {
+                "id": "l1-norm",
+                "label": "Spec 归一化器",
+                "sub": "补齐默认值与上下文",
+                "role": "core",
+                "summary": "把不同协议 DTO 翻译为 L2 唯一的领域对象 TaskSpec。",
+                "files": ["pkg/api/normalize.go:L12-L49"],
+                "sectionId": "sec-gateway",
+                "confidence": "verified"
+              }
+            ]
+          }
+        ],
+        "downstream": [
+          { "id": "dn-sched", "label": "L2 编排调度层", "sub": "Submit(TaskSpec)", "chapterId": "ch-sched", "tone": "blue" }
+        ],
+        "edges": [
+          { "id": "e1-1", "from": "up-client", "to": "l1-http", "label": "HTTPS JSON" },
+          { "id": "e1-2", "from": "up-client", "to": "l1-grpc", "label": "gRPC", "style": "dashed" },
+          { "id": "e1-3", "from": "l1-http", "to": "l1-auth", "label": "RawReq" },
+          { "id": "e1-4", "from": "l1-grpc", "to": "l1-auth", "label": "RawReq" },
+          { "id": "e1-5", "from": "l1-auth", "to": "l1-idem", "label": "TenantCtx" },
+          { "id": "e1-6", "from": "l1-idem", "to": "l1-norm", "label": "首次提交" },
+          { "id": "e1-7", "from": "l1-norm", "to": "dn-sched", "label": "TaskSpec" }
+        ]
+      },
+      "sections": [
+        {
+          "id": "sec-gateway",
+          "title": "双协议归一：为什么内部只认一份 TaskSpec？",
+          "summary": "所有协议差异必须在 L1 消化完毕，下游代码严禁 import HTTP/Protobuf 包。",
+          "blocks": [
+            {
+              "type": "markdown",
+              "content": "HTTP 和 gRPC 入口都经过同一条拦截器链，在离开 L1 前必须被 `Normalize()` 翻译成纯 Go 结构体 `TaskSpec`。这样做的好处非常直接：当以后新增 Webhook 或定时触发器时，L2/L3/L4 一行代码都不用改。"
+            },
+            {
+              "type": "code",
+              "file": "pkg/api/normalize.go",
+              "lines": "L12-L31",
+              "lang": "go",
+              "caption": "协议归一化：补齐租户、TraceID 与默认超时，隔离外部 DTO 变化",
+              "confidence": "verified",
+              "code": "func NormalizeSubmit(ctx context.Context, dto SubmitDTO) (sched.TaskSpec, error) {\n  tenant := TenantFromContext(ctx)\n  if dto.TimeoutSec <= 0 {\n    dto.TimeoutSec = DefaultTaskTimeoutSec\n  }\n  return sched.TaskSpec{\n    TenantID:       tenant.ID,\n    IdempotencyKey: dto.IdempotencyKey,\n    TraceID:        TraceIDFromContext(ctx),\n    Steps:          mapStepDTOs(dto.Steps),\n  }, nil\n}"
+            }
+          ]
+        },
+        {
+          "id": "sec-idempotency",
+          "title": "幂等收件箱与重试防线",
+          "summary": "网络超时后客户端重发请求，必须在入口返回同一 RunID 而不是重跑一份作业。",
+          "blocks": [
+            {
+              "type": "callout",
+              "variant": "invariant",
+              "title": "幂等键作用域不变量",
+              "content": "幂等键按 `(tenant_id, idempotency_key)` 联合唯一，且携带请求体 SHA-256 摘要：同键同体返回已有 RunID，同键异体直接返回 `409 Conflict` 防止误用。"
+            },
+            {
+              "type": "markdown",
+              "content": "当客户端未显式传 `Idempotency-Key` 时，系统不做隐式去重，以防合法的连续触发被误杀；高价值写接口在 SDK 中默认自动生成 UUIDv7 作为幂等键。"
+            }
+          ]
+        }
+      ],
+      "suggestedQuestions": [
+        "幂等收件箱在 24 小时 TTL 过期后如何清理？会不会导致数据库表无限增长？",
+        "gRPC 与 HTTP 共用限流中间件时，长连接流式查询会不会把提交接口的配额耗尽？"
+      ]
+    },
+    {
+      "id": "ch-sched",
+      "type": "layer",
+      "layerId": "layer-sched",
+      "badge": "L2",
+      "tone": "blue",
+      "title": "编排调度层",
+      "subtitle": "全系统的大脑：静态构建无环 DAG、执行租户配额公平调度，并用租约状态机兜底故障恢复",
+      "readingMinutes": 6,
+      "mentalModel": {
+        "oneLiner": "只管排班、放行、盯状态和超时召回；绝不亲自跑业务代码，也不关心外部协议长啥样。",
+        "responsibilities": [
+          "提交时静态校验 DAG 无环并生成首批 READY 步骤",
+          "维护唯一的合法状态迁移矩阵与租约过期回收",
+          "按租户令牌桶做公平调度，防止单租户打满集群"
+        ],
+        "nonGoals": [
+          "不执行任何用户脚本/容器（归 L3）",
+          "不关心底层 SQL 方言细节（通过 L4 Repository 接口解耦）"
+        ],
+        "memoryHook": "像机场塔台：看航线不冲突（DAG）、控制起降间隔（配额）、发起飞许可（租约），飞机失联就重新排班。"
+      },
+      "diagram": {
+        "kind": "layer-arch",
+        "id": "diag-layer-sched",
+        "title": "L2 编排调度层 · 内部架构图",
+        "subtitle": "提交建图（上半流）与租约派发/超时回收（闭环）共同围着状态机运转",
+        "upstream": [
+          { "id": "up-l1", "label": "L1 接入层", "sub": "TaskSpec", "chapterId": "ch-entry", "tone": "teal" }
+        ],
+        "columns": [
+          {
+            "id": "col-plan",
+            "title": "1. 依赖建图",
+            "nodes": [
+              {
+                "id": "l2-dag",
+                "label": "DAG 构建器",
+                "sub": "Kahn 环检测 + 零入度提取",
+                "role": "entry",
+                "summary": "校验所有 dependsOn 引用合法且无环，计算首批可立刻执行的步骤。",
+                "files": ["pkg/sched/dag.go:L24-L90"],
+                "sectionId": "sec-dag",
+                "confidence": "verified"
+              }
+            ]
+          },
+          {
+            "id": "col-state",
+            "title": "2. 状态裁决与回收",
+            "nodes": [
+              {
+                "id": "l2-fsm",
+                "label": "核心状态机",
+                "sub": "PENDING→READY→LEASED→DONE",
+                "role": "core",
+                "summary": "所有状态迁移的唯一入口，确保单步完成后原子解锁下游依赖步。",
+                "files": ["pkg/sched/fsm.go:L18-L105"],
+                "sectionId": "sec-fsm",
+                "confidence": "verified"
+              },
+              {
+                "id": "l2-reaper",
+                "label": "过期租约回收器",
+                "sub": "每 5s 巡检失联 Worker",
+                "role": "policy",
+                "summary": "扫描 lease_until < NOW() 的步骤，按退避次数重新置回 READY 或标 FAILED。",
+                "files": ["pkg/sched/reaper.go:L15-L64"],
+                "sectionId": "sec-fsm",
+                "confidence": "verified"
+              }
+            ]
+          },
+          {
+            "id": "col-disp",
+            "title": "3. 公平放行",
+            "nodes": [
+              {
+                "id": "l2-quota",
+                "label": "租户公平闸门",
+                "sub": "并发上限 + 轮询公平队列",
+                "role": "policy",
+                "summary": "限制单租户在跑 Lease 上限，高优与中小租户不被长尾任务阻塞。",
+                "files": ["pkg/sched/quota.go:L12-L60"],
+                "sectionId": "sec-quota",
+                "confidence": "verified"
+              }
+            ]
+          }
+        ],
+        "downstream": [
+          { "id": "dn-l3", "label": "L3 执行引擎层", "sub": "发放 Step Lease", "chapterId": "ch-exec", "tone": "indigo" },
+          { "id": "dn-l4", "label": "L4 存储底座", "sub": "状态事务落盘", "chapterId": "ch-store", "tone": "amber" }
+        ],
+        "edges": [
+          { "id": "e2-1", "from": "up-l1", "to": "l2-dag", "label": "Submit" },
+          { "id": "e2-2", "from": "l2-dag", "to": "l2-fsm", "label": "Initial Steps" },
+          { "id": "e2-3", "from": "l2-reaper", "to": "l2-fsm", "label": "Requeue 超时步" },
+          { "id": "e2-4", "from": "l2-fsm", "to": "l2-quota", "label": "READY 候选" },
+          { "id": "e2-5", "from": "l2-quota", "to": "dn-l3", "label": "Lease", "style": "dashed" },
+          { "id": "e2-6", "from": "l2-fsm", "to": "dn-l4", "label": "Tx Commit" }
+        ]
+      },
+      "sections": [
+        {
+          "id": "sec-dag",
+          "title": "DAG 构建与提交期环检测",
+          "summary": "把死锁风险消灭在提交瞬间，而不是等到运行半小时后卡死。",
+          "blocks": [
+            {
+              "type": "markdown",
+              "content": "每个作业提交时，`BuildDAG` 会运行一次线性时间 $O(V+E)$ 的 Kahn 拓扑遍历：\n- 只要最后访问节点数小于总步骤数，直接返回 `ErrCycleDetected`（HTTP 422）；\n- 同时计算每个步骤的初始 `in_degree`，所有 `in_degree == 0` 的步骤直接标记为 `READY`，其余标记为 `PENDING`。"
+            },
+            {
+              "type": "code",
+              "file": "pkg/sched/dag.go",
+              "lines": "L42-L67",
+              "lang": "go",
+              "caption": "Kahn 拓扑排序：一趟遍历同时完成环检测与首批就绪步骤筛选",
+              "confidence": "verified",
+              "code": "func BuildDAG(steps []StepSpec) (ready []string, err error) {\n  indeg := make(map[string]int, len(steps))\n  adj := make(map[string][]string, len(steps))\n  for _, s := range steps {\n    indeg[s.ID] = len(s.DependsOn)\n    for _, dep := range s.DependsOn {\n      adj[dep] = append(adj[dep], s.ID)\n    }\n  }\n  queue := zeroInDegree(indeg)\n  ready = append([]string(nil), queue...)\n  visited := 0\n  for len(queue) > 0 {\n    cur := queue[0]; queue = queue[1:]; visited++\n    for _, nxt := range adj[cur] {\n      indeg[nxt]--\n      if indeg[nxt] == 0 { queue = append(queue, nxt) }\n    }\n  }\n  if visited != len(steps) { return nil, ErrCycleDetected }\n  return ready, nil\n}"
+            }
+          ]
+        },
+        {
+          "id": "sec-fsm",
+          "title": "租约状态机与失联回收（防脑裂核心）",
+          "summary": "用“带过期时间的 Lease + 单调递增 attempt 编号”解决 Worker 假死与网络分区。",
+          "blocks": [
+            {
+              "type": "callout",
+              "variant": "invariant",
+              "title": "Fencing Token 约定",
+              "content": "每次发放租约都会递增 `attempt` 编号；Worker 上报结果时必须带上 `attempt`，L2 只接受等于当前 `attempt` 的回包，旧 Worker 恢复后发来的迟到结果会被静默丢弃。"
+            },
+            {
+              "type": "kv",
+              "title": "核心租约参数",
+              "items": [
+                { "key": "默认租约时长", "value": "`30s`（超过即视作 Worker 失联）" },
+                { "key": "心跳续约周期", "value": "`10s`（连续 2 次失败则沙箱自杀）" },
+                { "key": "回收器巡检间隔", "value": "`5s`（使用 `SELECT ... FOR UPDATE SKIP LOCKED`）" },
+                { "key": "最大重试次数", "value": "默认 `3` 次，指数退避 `2s / 8s / 30s`" }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sec-quota",
+          "title": "租户公平配额闸门",
+          "summary": "避免单一大租户一次性塞入 10,000 个步骤饿死小租户。",
+          "blocks": [
+            {
+              "type": "markdown",
+              "content": "在 L2 放行租约给 Worker 之前，公平闸门会检查该租户当前活跃 `LEASED` 数量是否低于配额上限，并采用加权轮询（DRR）在多个有待跑步骤的租户间交替发单。"
+            }
+          ]
+        }
+      ],
+      "suggestedQuestions": [
+        "如果上游步骤失败，下游未执行的 PENDING 步骤会立刻级联取消，还是继续保留等待人工干预？",
+        "多副本部署 L2 编排器时，过期租约回收器如何避免多个副本同时扫描同一批超时步骤？"
+      ]
+    },
+    {
+      "id": "ch-exec",
+      "type": "layer",
+      "layerId": "layer-exec",
+      "badge": "L3",
+      "tone": "indigo",
+      "title": "无状态执行层",
+      "subtitle": "主动按槽位拉单、在资源隔离沙箱中运行不可信步骤，并用自杀式心跳杜绝双跑",
+      "readingMinutes": 4,
+      "mentalModel": {
+        "oneLiner": "只认租约的干活机器：有空位就去 L2 拉一单，关进沙箱跑完，按时续命，跑完把大日志甩给对象存储。",
+        "responsibilities": [
+          "按本机剩余并发槽位长轮询拉取 Lease（天然背压）",
+          "在 CPU/内存/超时硬约束的隔离沙箱中运行步骤",
+          "维持租约心跳，失联时主动杀停沙箱防脑裂"
+        ],
+        "nonGoals": [
+          "不持久化任何本地状态（随时可原地扩容或强杀）",
+          "不判断下游依赖何时解锁（只把本步成功/失败报给 L2）"
+        ],
+        "memoryHook": "像顺风车司机：空车才接单，路上定时报定位，一旦平台取消订单立刻停车。"
+      },
+      "diagram": {
+        "kind": "layer-arch",
+        "id": "diag-layer-exec",
+        "title": "L3 无状态执行层 · 内部架构图",
+        "subtitle": "拉单控制、沙箱隔离与心跳监控并行协作；大日志直接旁路写入 L4 对象库",
+        "upstream": [
+          { "id": "up-l2", "label": "L2 编排调度层", "sub": "Pull Lease", "chapterId": "ch-sched", "tone": "blue" }
+        ],
+        "columns": [
+          {
+            "id": "col-pull",
+            "title": "1. 背压领单",
+            "nodes": [
+              {
+                "id": "l3-poller",
+                "label": "槽位领单器",
+                "sub": "Semaphore 控并发",
+                "role": "entry",
+                "summary": "只有本地信号量有空位才发起 PullLease RPC，绝不超载接单。",
+                "files": ["pkg/exec/poller.go:L28-L77"],
+                "sectionId": "sec-pull",
+                "confidence": "verified"
+              }
+            ]
+          },
+          {
+            "id": "col-run",
+            "title": "2. 隔离与监护",
+            "nodes": [
+              {
+                "id": "l3-sandbox",
+                "label": "沙箱运行器",
+                "sub": "cgroup + Timeout Context",
+                "role": "core",
+                "summary": "隔离文件系统、环境变量与内存上限，捕获退出码与流式日志。",
+                "files": ["pkg/exec/sandbox.go:L40-L112"],
+                "sectionId": "sec-sandbox",
+                "confidence": "verified"
+              },
+              {
+                "id": "l3-hb",
+                "label": "心跳监护协程",
+                "sub": "续约失败触发 Cancel",
+                "role": "policy",
+                "summary": "每 10s 调用 RenewLease；若服务端返回 LeaseLost 立即 cancel 沙箱上下文。",
+                "files": ["pkg/exec/heartbeat.go:L19-L65"],
+                "sectionId": "sec-sandbox",
+                "confidence": "verified"
+              }
+            ]
+          },
+          {
+            "id": "col-report",
+            "title": "3. 回传与归档",
+            "nodes": [
+              {
+                "id": "l3-sink",
+                "label": "日志流式归档器",
+                "sub": "分片上传 + 摘要回传",
+                "role": "store",
+                "summary": "把 stdout/stderr 按块直传对象存储，只保留末尾 4KB 摘要写入结果回包。",
+                "files": ["pkg/exec/log_sink.go:L14-L52"],
+                "sectionId": "sec-sandbox",
+                "confidence": "inferred"
+              }
+            ]
+          }
+        ],
+        "downstream": [
+          { "id": "dn-l2-ack", "label": "L2 状态回写", "sub": "Complete / Fail", "chapterId": "ch-sched", "tone": "blue" },
+          { "id": "dn-l4-blob", "label": "L4 对象存储", "sub": "stdout / 产物", "chapterId": "ch-store", "tone": "amber" }
+        ],
+        "edges": [
+          { "id": "e3-1", "from": "up-l2", "to": "l3-poller", "label": "Step Lease" },
+          { "id": "e3-2", "from": "l3-poller", "to": "l3-sandbox", "label": "Spawn" },
+          { "id": "e3-3", "from": "l3-hb", "to": "l3-sandbox", "label": "Cancel on Lost", "style": "dashed" },
+          { "id": "e3-4", "from": "l3-sandbox", "to": "l3-sink", "label": "Log Stream" },
+          { "id": "e3-5", "from": "l3-sink", "to": "dn-l4-blob", "label": "Upload", "style": "dashed" },
+          { "id": "e3-6", "from": "l3-sandbox", "to": "dn-l2-ack", "label": "Result + Attempt" }
+        ]
+      },
+      "sections": [
+        {
+          "id": "sec-pull",
+          "title": "基于本地槽位的 Pull 背压机制",
+          "summary": "Worker 自己最清楚自己还有多少 CPU/内存余量，因此由 Worker 决定什么时候领下一单。",
+          "blocks": [
+            {
+              "type": "markdown",
+              "content": "领单循环启动时先从本机 `slots` 信号量获取一个令牌，拿到令牌后才向 L2 发起带长轮询超时的 `PullLease`。这样无论集群突发涌入多少任务，单台 Worker 永远只会在配置上限内平稳运转。"
+            }
+          ]
+        },
+        {
+          "id": "sec-sandbox",
+          "title": "沙箱隔离与“续约失败即自杀”",
+          "summary": "网络闪断导致租约被 L2 回收后，旧 Worker 必须主动中止执行，避免对外部系统产生双写副作用。",
+          "blocks": [
+            {
+              "type": "code",
+              "file": "pkg/exec/heartbeat.go",
+              "lines": "L28-L51",
+              "lang": "go",
+              "caption": "一旦服务端明确返回 ErrLeaseLost，立刻取消沙箱上下文终止子进程",
+              "confidence": "verified",
+              "code": "func keepAlive(ctx context.Context, cancel context.CancelFunc, lease Lease) {\n  ticker := time.NewTicker(10 * time.Second)\n  defer ticker.Stop()\n  for {\n    select {\n    case <-ctx.Done():\n      return\n    case <-ticker.C:\n      if err := client.RenewLease(ctx, lease.StepID, lease.Attempt); errors.Is(err, ErrLeaseLost) {\n        cancel() // 主动中止沙箱，避免双跑\n        return\n      }\n    }\n  }\n}"
+            },
+            {
+              "type": "callout",
+              "variant": "warning",
+              "title": "暗坑提示：外部副作用仍需业务侧幂等",
+              "content": "心跳检测到失联最多存在 10s 窗口，因此如果用户步骤调用了外部不可回滚 API（如扣款），仍需业务侧利用 `StepID` 做幂等防护。"
+            }
+          ]
+        }
+      ],
+      "suggestedQuestions": [
+        "如果某个步骤执行超过最大允许时长被强杀，优雅关闭（SIGTERM → SIGKILL）的宽限期是多少秒？"
+      ]
+    },
+    {
+      "id": "ch-store",
+      "type": "layer",
+      "layerId": "layer-store",
+      "badge": "L4",
+      "tone": "amber",
+      "title": "状态与存储底座",
+      "subtitle": "用关系事务守住状态真相，用 Transactional Outbox 保证事件不丢，用对象存储接住大体积日志",
+      "readingMinutes": 4,
+      "mentalModel": {
+        "oneLiner": "冷热分离、账实一致的持久底座：小而关键的状态走 ACID 关系库，大而冷的日志走对象存储。",
+        "responsibilities": [
+          "提供 Runs / Steps / Leases 的原子事务与行级锁",
+          "通过 Outbox 表把“改状态”与“发事件”绑进同一事务",
+          "承载大体积执行日志与输出产物的流式读写"
+        ],
+        "nonGoals": [
+          "不把 MB 级日志正文塞进关系数据库字段",
+          "不包含任何业务编排或重试策略逻辑（只提供原子原语）"
+        ],
+        "memoryHook": "像银行账房：小字账本锁进保险柜（关系库），大箱票据存进档案库只在账本里记一个箱号（对象库）。"
+      },
+      "diagram": {
+        "kind": "layer-arch",
+        "id": "diag-layer-store",
+        "title": "L4 状态与存储底座 · 内部架构图",
+        "subtitle": "热元数据与冷产物分流；Outbox 中继解耦数据库事务与外部消息通知",
+        "upstream": [
+          { "id": "up-l2s", "label": "L2 编排层", "sub": "状态事务写入", "chapterId": "ch-sched", "tone": "blue" },
+          { "id": "up-l3s", "label": "L3 执行层", "sub": "日志/产物直传", "chapterId": "ch-exec", "tone": "indigo" }
+        ],
+        "columns": [
+          {
+            "id": "col-repo",
+            "title": "1. 存储接口适配",
+            "nodes": [
+              {
+                "id": "l4-repo",
+                "label": "State Repository",
+                "sub": "乐观锁 + SKIP LOCKED",
+                "role": "entry",
+                "summary": "封装核心状态迁移 SQL，保证高并发下只有一个 Worker 抢到同一租约。",
+                "files": ["pkg/store/pg_repo.go:L35-L120"],
+                "sectionId": "sec-tx",
+                "confidence": "verified"
+              },
+              {
+                "id": "l4-blob",
+                "label": "Blob Adapter",
+                "sub": "S3 / 本地 FS 统一接口",
+                "role": "store",
+                "summary": "提供分段上传与预签名下载 URL，隔离云厂商对象存储差异。",
+                "files": ["pkg/store/blob.go:L10-L44"],
+                "sectionId": "sec-outbox",
+                "confidence": "verified"
+              }
+            ]
+          },
+          {
+            "id": "col-persist",
+            "title": "2. 持久引擎与中继",
+            "nodes": [
+              {
+                "id": "l4-pg",
+                "label": "PostgreSQL 主库",
+                "sub": "runs · steps · outbox",
+                "role": "store",
+                "summary": "系统的唯一权威真相源（Source of Truth）。",
+                "files": ["migrations/001_init.sql:L1-L78"],
+                "sectionId": "sec-tx",
+                "confidence": "verified"
+              },
+              {
+                "id": "l4-relay",
+                "label": "Outbox 中继器",
+                "sub": "异步推送 Webhook / Bus",
+                "role": "core",
+                "summary": "轮询未投递的 outbox 记录发往外部事件总线，保证至少一次投递。",
+                "files": ["pkg/store/outbox.go:L14-L58"],
+                "sectionId": "sec-outbox",
+                "confidence": "verified"
+              }
+            ]
+          }
+        ],
+        "downstream": [
+          { "id": "dn-bus", "label": "外部通知/审计", "sub": "Webhook / Metrics", "tone": "slate" }
+        ],
+        "edges": [
+          { "id": "e4-1", "from": "up-l2s", "to": "l4-repo", "label": "SQL Tx" },
+          { "id": "e4-2", "from": "up-l3s", "to": "l4-blob", "label": "Stream Put", "style": "dashed" },
+          { "id": "e4-3", "from": "l4-repo", "to": "l4-pg", "label": "Commit" },
+          { "id": "e4-4", "from": "l4-pg", "to": "l4-relay", "label": "Poll Outbox" },
+          { "id": "e4-5", "from": "l4-relay", "to": "dn-bus", "label": "At-least-once", "style": "dashed" }
+        ]
+      },
+      "sections": [
+        {
+          "id": "sec-tx",
+          "title": "无争用抢单：FOR UPDATE SKIP LOCKED",
+          "summary": "无需引入分布式锁即可在关系数据库里实现高吞吐租约领取。",
+          "blocks": [
+            {
+              "type": "code",
+              "file": "pkg/store/pg_repo.go",
+              "lines": "L62-L79",
+              "lang": "sql",
+              "caption": "跳过已被其他事务锁住的就绪行，避免多调度器并发抢单互相阻塞",
+              "confidence": "verified",
+              "code": "WITH next_step AS (\n  SELECT id FROM steps\n  WHERE status = 'READY' AND tenant_id = $1\n  ORDER BY priority DESC, created_at ASC\n  FOR UPDATE SKIP LOCKED\n  LIMIT 1\n)\nUPDATE steps\nSET status = 'LEASED', attempt = attempt + 1, lease_until = NOW() + INTERVAL '30 seconds'\nFROM next_step\nWHERE steps.id = next_step.id\nRETURNING steps.*;"
+            }
+          ]
+        },
+        {
+          "id": "sec-outbox",
+          "title": "Transactional Outbox 与冷热分流",
+          "summary": "同一事务写入状态与事件记录，彻底消灭“库改了但 Webhook 没发出去”的双写不一致。",
+          "blocks": [
+            {
+              "type": "markdown",
+              "content": "Outbox 表只存极简事件载荷（`run_id`、`step_id`、`event_type`），由独立中继协程以至少一次语义投递出去；而动辄数 MB 的任务标准输出全程不经过 PostgreSQL，直接走 `Blob Adapter` 流式落入对象存储。"
+            }
+          ]
+        }
+      ],
+      "suggestedQuestions": [
+        "当 steps 表积累到千万级历史记录时，是否有分区归档策略保证 SKIP LOCKED 查询索引依然紧凑？"
+      ]
+    },
+    {
+      "id": "ch-flows",
+      "type": "flows",
+      "badge": "E2E",
+      "tone": "emerald",
+      "title": "跨层核心主链路",
+      "subtitle": "把前面拆开的四层重新串起来：逐步跟随一次真实请求穿越 L1 → L2 → L3 → L4",
+      "readingMinutes": 4,
+      "diagram": {
+        "kind": "flow-walkthrough",
+        "id": "flow-submit-to-done",
+        "title": "主链路：一次异步作业从提交到完成落盘",
+        "subtitle": "点击「下一步」或直接点击图中任意步骤卡片，观察数据如何穿层流转与处理异常",
+        "lanes": [
+          { "id": "layer-entry", "badge": "L1", "name": "接入与协议层", "tone": "teal", "chapterId": "ch-entry" },
+          { "id": "layer-sched", "badge": "L2", "name": "编排调度层", "tone": "blue", "chapterId": "ch-sched" },
+          { "id": "layer-exec", "badge": "L3", "name": "无状态执行层", "tone": "indigo", "chapterId": "ch-exec" },
+          { "id": "layer-store", "badge": "L4", "name": "状态与存储底座", "tone": "amber", "chapterId": "ch-store" }
+        ],
+        "steps": [
+          {
+            "id": "st-1",
+            "lane": "layer-entry",
+            "actor": "API Gateway",
+            "action": "鉴权、幂等检查并归一化",
+            "payload": "HTTP JSON → TaskSpec",
+            "detail": "验签提取 TenantID，查幂等收件箱；首次提交则翻译为标准 TaskSpec 传给 L2。",
+            "files": ["cmd/server/router.go:L32-L54", "pkg/api/idempotency.go:L30-L58"],
+            "failureBranch": "Token 失效返回 401；同幂等键不同内容返回 409，绝不穿透到 L2。"
+          },
+          {
+            "id": "st-2",
+            "lane": "layer-sched",
+            "actor": "DAG 构建器",
+            "action": "Kahn 拓扑排序验环",
+            "payload": "TaskSpec → []Step",
+            "detail": "检查依赖合法性与无环约束，把零入度节点标记 READY，其余标记 PENDING。",
+            "files": ["pkg/sched/dag.go:L42-L67"],
+            "failureBranch": "检测到依赖环直接返回 422 ErrCycleDetected，不写库。"
+          },
+          {
+            "id": "st-3",
+            "lane": "layer-store",
+            "actor": "State Repo",
+            "action": "原子写入 Run/Steps/Outbox",
+            "payload": "ACID Commit",
+            "detail": "在同一 PostgreSQL 事务内落盘作业、步骤初始状态与 TaskCreated Outbox 事件。",
+            "files": ["pkg/store/pg_repo.go:L35-L58"],
+            "failureBranch": "事务失败整体回滚，客户端可凭同一幂等键安全重试。"
+          },
+          {
+            "id": "st-4",
+            "lane": "layer-exec",
+            "actor": "Worker 领单器",
+            "action": "按空槽位拉取 Step 租约",
+            "payload": "PullLease → Lease(attempt=1)",
+            "detail": "空闲 Worker 经 L2 配额闸门与 L4 SKIP LOCKED 原子抢到一条 30s 租约。",
+            "files": ["pkg/exec/poller.go:L28-L62", "pkg/store/pg_repo.go:L62-L79"],
+            "failureBranch": "无就绪步骤则挂起长轮询；租户满额则跳过该租户避免饿死他人。"
+          },
+          {
+            "id": "st-5",
+            "lane": "layer-exec",
+            "actor": "沙箱运行器",
+            "action": "隔离执行 + 10s 心跳 + 流式日志",
+            "payload": "stdout → Blob URI",
+            "detail": "子进程在 cgroup 限制内执行，日志旁路直传 L4 对象存储，同时后台每 10s 续约。",
+            "files": ["pkg/exec/sandbox.go:L40-L92", "pkg/exec/heartbeat.go:L28-L51"],
+            "failureBranch": "Worker 崩溃超过 30s 后，L2 回收器自动重放该步（attempt=2）。"
+          },
+          {
+            "id": "st-6",
+            "lane": "layer-sched",
+            "actor": "核心状态机",
+            "action": "校验 attempt 并解锁下游步骤",
+            "payload": "CompleteStep → Unlock Next",
+            "detail": "核对 attempt 一致后把当前步置 DONE，扣减下游依赖入度，归零者转 READY 并写 Outbox。",
+            "files": ["pkg/sched/fsm.go:L64-L102"],
+            "failureBranch": "若回包 attempt 过期（旧 Worker 复活），直接拒绝该回包保护状态一致性。"
+          }
+        ]
+      },
+      "sections": [
+        {
+          "id": "sec-flow-takeaway",
+          "title": "看懂主链路后的两个关键直觉",
+          "summary": "为什么“提交同步快、执行异步稳”？",
+          "blocks": [
+            {
+              "type": "callout",
+              "variant": "insight",
+              "title": "读写路径彻底分离",
+              "content": "第 1–3 步构成极短的**同步受理路径**（纯校验 + 单事务落盘，通常 < 20ms 返回 RunID）；第 4–6 步构成可水平扩展的**异步执行闭环**，两者仅通过数据库里的 `READY` 状态解耦。"
+            }
+          ]
+        }
+      ],
+      "suggestedQuestions": [
+        "从第 3 步落盘到第 4 步 Worker 领到任务，如何避免轮询空转带来的延迟？有没有用 PostgreSQL LISTEN/NOTIFY 唤醒？"
+      ]
+    },
+    {
+      "id": "ch-tradeoffs",
+      "type": "tradeoffs",
+      "badge": "⚡",
+      "tone": "rose",
+      "title": "关键设计权衡、黑盒与技术债",
+      "subtitle": "没有完美架构，只有清醒的取舍：记住这些边界与暗坑，接手改动才心里有底",
+      "readingMinutes": 3,
+      "sections": [
+        {
+          "id": "sec-tradeoffs",
+          "title": "三个最核心的架构取舍",
+          "summary": "理解“为什么不选更常见的方案”，往往比背代码更有价值。",
+          "blocks": [
+            {
+              "type": "table",
+              "caption": "核心权衡矩阵",
+              "headers": ["设计点", "当前选择", "放弃的替代方案", "获得的收益", "付出的代价"],
+              "rows": [
+                ["**任务队列存储**", "PostgreSQL `SKIP LOCKED`", "独立 Redis / Kafka", "状态与队列天然同一 ACID 事务，运维极简", "单库写吞吐上限约几千 step/s，超高并发需分库"],
+                ["**任务派发模式**", "Worker 主动 Pull", "调度器 Push 推送", "天然背压、Worker 扩缩容零注册开销", "冷启动空队列下存在几十毫秒唤醒延迟"],
+                ["**DAG 拓扑时机**", "提交时静态展开", "运行时动态图", "提交即报错无死锁、状态表模型极简单", "动态条件分支/扇出需绕道子作业模拟"]
+              ]
+            },
+            {
+              "type": "callout",
+              "variant": "blackbox",
+              "title": "黑盒边界与待核实项",
+              "content": "当前示例书中的 `pkg/exec/log_sink.go` 归档分片重试逻辑标记为 `inferred`（推断）：对象存储临时 503 时是丢弃日志块还是本地磁盘暂存，建议发给 AI 结合真实源码进一步核验。"
+            }
+          ]
+        }
+      ],
+      "suggestedQuestions": [
+        "如果业务吞吐增长 10 倍，PostgreSQL SKIP LOCKED 成为瓶颈时，按哪条边界拆分改动最小？"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Deep Book"
+  short_description: "Distill code repos, e-books, or doc corpora into interactive layered GitBooks"
+  default_prompt: "Use $deep-book to deeply analyze this repository, e-book, or document collection into an interactive layered GitBook HTML."

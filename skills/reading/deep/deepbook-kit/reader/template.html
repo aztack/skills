@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="deepbook-runtime" content="{{RUNTIME_VERSION}}" />
+  <title>{{TITLE}}</title>
+  <style id="deepbook-styles">
+{{STYLES}}
+  </style>
+</head>
+<body>
+  <div id="app-root"></div>
+  <noscript>
+    <div style="max-width:720px;margin:48px auto;padding:24px;font-family:system-ui,sans-serif;line-height:1.6;">
+      <h1>{{TITLE}}</h1>
+      <p>本知识/架构书为离线交互式单文件 HTML，请在启用 JavaScript 的浏览器中打开。</p>
+    </div>
+  </noscript>
+  <script type="application/json" id="deepbook-source">{{BOOK_JSON}}</script>
+  <script type="application/json" id="deepbook-user-state">{{USER_STATE_JSON}}</script>
+  <script id="deepbook-runtime" data-runtime-version="{{RUNTIME_VERSION}}">
+{{RUNTIME_JS}}
+  </script>
+</body>
+</html>

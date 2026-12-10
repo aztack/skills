@@ -32,13 +32,14 @@
     },
     {
       "name": "reading",
-      "description": "Offline visual cognitive map readers for documents, PDFs, and repositories",
+      "description": "Offline visual cognitive map readers and layered GitBook distillers for documents, PDFs, e-books, and repositories",
       "source": "./",
       "strict": false,
       "skills": [
         "./skills/reading/doc-visual-reader",
         "./skills/reading/pdf-visual-reader",
-        "./skills/reading/repo-visual-reader"
+        "./skills/reading/repo-visual-reader",
+        "./skills/reading/deep/deep-book"
       ]
     }
   ]

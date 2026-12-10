@@ -1,0 +1,74 @@
+/* ============================================================================
+ * DeepBook Reader — Design Tokens & Theme Variables
+ * Edit this file to customize colors, typography, light/dark modes, and tones.
+ * ============================================================================ */
+:root {
+  --bg: #f6f8f8;
+  --paper: #ffffff;
+  --sidebar-bg: #f0f4f4;
+  --soft: #ebf1f0;
+  --ink: #16242a;
+  --ink-2: #344750;
+  --muted: #62757e;
+  --line: #dfe7e8;
+  --line-strong: #c5d3d6;
+  --accent: #0d7a64;
+  --accent-hover: #0a6351;
+  --accent-soft: #e6f5f1;
+  --ochre: #b47318;
+  --ochre-bg: #fef4e4;
+  --ochre-border: #efc98e;
+  --danger: #c63a3a;
+  --danger-bg: #fdf1f1;
+  --ok: #138a57;
+  --ok-bg: #eaf8f1;
+  --shadow-sm: 0 2px 8px rgba(18, 42, 46, 0.06);
+  --shadow-md: 0 10px 28px rgba(18, 42, 46, 0.12);
+  --font-sans: "PingFang SC", "Hiragino Sans GB", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  --reading-font-size: 15px;
+  --sidebar-w: 276px;
+  --drawer-w: 392px;
+  --topbar-h: 52px;
+
+  /* Layer semantic tones (light) */
+  --tone-teal-fg: #0c6e5b; --tone-teal-bg: #e7f6f2; --tone-teal-bd: #9fd9cc;
+  --tone-blue-fg: #145ea8; --tone-blue-bg: #e9f2fc; --tone-blue-bd: #a6cbf2;
+  --tone-indigo-fg: #4447b8; --tone-indigo-bg: #eeeeff; --tone-indigo-bd: #bbbcf0;
+  --tone-amber-fg: #a15c07; --tone-amber-bg: #fdf4e3; --tone-amber-bd: #ebd09b;
+  --tone-rose-fg: #b4345c; --tone-rose-bg: #fdeef3; --tone-rose-bd: #efb6c9;
+  --tone-emerald-fg: #12744a; --tone-emerald-bg: #e8f7ef; --tone-emerald-bd: #9ed9bb;
+  --tone-slate-fg: #425461; --tone-slate-bg: #edf1f4; --tone-slate-bd: #c3cfd8;
+}
+
+[data-theme="dark"] {
+  --bg: #11161a;
+  --paper: #171e23;
+  --sidebar-bg: #13191e;
+  --soft: #1e2830;
+  --ink: #e8eff2;
+  --ink-2: #bac8cf;
+  --muted: #8296a0;
+  --line: #26333c;
+  --line-strong: #374956;
+  --accent: #2ec4a6;
+  --accent-hover: #4ad7ba;
+  --accent-soft: #15312c;
+  --ochre: #e5a94c;
+  --ochre-bg: #2c2315;
+  --ochre-border: #6a4c1d;
+  --danger: #f07474;
+  --danger-bg: #2c1919;
+  --ok: #3ad08c;
+  --ok-bg: #152b21;
+  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 14px 36px rgba(0, 0, 0, 0.45);
+
+  --tone-teal-fg: #5eead4; --tone-teal-bg: #132c29; --tone-teal-bd: #1f5c54;
+  --tone-blue-fg: #7cc4fa; --tone-blue-bg: #152638; --tone-blue-bd: #254f7a;
+  --tone-indigo-fg: #a5b4fc; --tone-indigo-bg: #1e1f38; --tone-indigo-bd: #3e4082;
+  --tone-amber-fg: #fcd34d; --tone-amber-bg: #2e2414; --tone-amber-bd: #6b4e1e;
+  --tone-rose-fg: #fda4af; --tone-rose-bg: #2f1822; --tone-rose-bd: #6f2d47;
+  --tone-emerald-fg: #6ee7b7; --tone-emerald-bg: #142b22; --tone-emerald-bd: #225e46;
+  --tone-slate-fg: #cbd5e1; --tone-slate-bg: #1f2933; --tone-slate-bd: #3d4d5c;
+}
