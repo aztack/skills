@@ -382,6 +382,18 @@ function renderApp() {
 
   const readerEl = document.getElementById("db-reader-scroll");
   const prevScroll = readerEl ? readerEl.scrollTop : 0;
+  const tocEl = document.querySelector(".db-toc");
+  const prevTocScroll = tocEl ? tocEl.scrollTop : 0;
+  const annListEl = document.querySelector(".db-ann-list");
+  const prevAnnScroll = annListEl ? annListEl.scrollTop : 0;
+  const modalBodyEl = document.querySelector(".db-modal-body");
+  const prevModalScroll = modalBodyEl ? modalBodyEl.scrollTop : 0;
+  const prevDiagScrolls = {};
+  document.querySelectorAll("[data-diag-card]").forEach(function (card) {
+    const dk = card.getAttribute("data-diag-card");
+    const vp = card.querySelector(".db-diag-viewport");
+    if (dk && vp) prevDiagScrolls[dk] = { left: vp.scrollLeft, top: vp.scrollTop };
+  });
 
   const root = document.getElementById("app-root");
   root.innerHTML =
@@ -403,14 +415,60 @@ function renderApp() {
     renderModal();
 
   const newReader = document.getElementById("db-reader-scroll");
-  if (newReader && renderApp._preserveScroll) newReader.scrollTop = prevScroll;
+  if (newReader && renderApp._preserveScroll) {
+    newReader.scrollTop = prevScroll;
+    document.querySelectorAll("[data-diag-card]").forEach(function (card) {
+      const dk = card.getAttribute("data-diag-card");
+      const vp = card.querySelector(".db-diag-viewport");
+      const saved = dk ? prevDiagScrolls[dk] : null;
+      if (vp && saved) { vp.scrollLeft = saved.left; vp.scrollTop = saved.top; }
+    });
+  }
+  const newToc = document.querySelector(".db-toc");
+  if (newToc) newToc.scrollTop = prevTocScroll;
+  const newAnnList = document.querySelector(".db-ann-list");
+  if (newAnnList) newAnnList.scrollTop = prevAnnScroll;
+  const newModalBody = document.querySelector(".db-modal-body");
+  if (newModalBody && renderApp._preserveScroll) newModalBody.scrollTop = prevModalScroll;
   renderApp._preserveScroll = false;
 
   if (ui.modal === "search") {
     const si = document.getElementById("db-search-input");
-    if (si) { si.focus(); si.setSelectionRange(si.value.length, si.value.length); }
+    if (si) { si.focus({ preventScroll: true }); si.setSelectionRange(si.value.length, si.value.length); }
   }
   bindDrawerResizer();
+}
+
+function rerenderDiagramInPlace(diagKey) {
+  const entry = diagKey ? pageDiagrams[diagKey] : null;
+  if (!entry) {
+    renderApp._preserveScroll = true;
+    renderApp();
+    return;
+  }
+  let targetCard = null;
+  document.querySelectorAll("[data-diag-card]").forEach(function (el) {
+    if (el.getAttribute("data-diag-card") === diagKey) targetCard = el;
+  });
+  if (!targetCard) {
+    renderApp._preserveScroll = true;
+    renderApp();
+    return;
+  }
+  const oldVp = targetCard.querySelector(".db-diag-viewport");
+  const prevLeft = oldVp ? oldVp.scrollLeft : 0;
+  const prevTop = oldVp ? oldVp.scrollTop : 0;
+  const isFs = diagKey.indexOf("fs-") === 0;
+  const wrap = document.createElement("div");
+  wrap.innerHTML = renderDiagramCard(entry.diag, entry.tone, isFs, diagKey);
+  const nextCard = wrap.firstElementChild;
+  if (!nextCard) return;
+  targetCard.replaceWith(nextCard);
+  const nextVp = nextCard.querySelector(".db-diag-viewport");
+  if (nextVp) {
+    nextVp.scrollLeft = prevLeft;
+    nextVp.scrollTop = prevTop;
+  }
 }
 
 function navigateToChapter(chId, sectionId) {
@@ -454,7 +512,7 @@ function openComposerWithAnchor(opts) {
   renderApp._preserveScroll = true;
   renderApp();
   const ta = document.getElementById("db-composer-input");
-  if (ta) ta.focus();
+  if (ta) ta.focus({ preventScroll: true });
 }
 
 function submitComposerAnnotation() {
@@ -611,16 +669,14 @@ document.addEventListener("click", function (e) {
     const stepIdxAttr = svgNode.getAttribute("data-step-idx");
     if (stepIdxAttr != null) {
       ui.flowStepIdx[diagKey] = Number(stepIdxAttr);
-      renderApp._preserveScroll = true;
-      renderApp();
+      rerenderDiagramInPlace(diagKey);
       return;
     }
     const nodeId = svgNode.getAttribute("data-node-id");
     const data = findDiagramItem(entry.diag, "node", nodeId);
     if (data) {
       ui.diagSelected[diagKey] = { type: "node", id: nodeId, data: data };
-      renderApp._preserveScroll = true;
-      renderApp();
+      rerenderDiagramInPlace(diagKey);
     }
     return;
   }
@@ -634,17 +690,16 @@ document.addEventListener("click", function (e) {
     const data = findDiagramItem(entry.diag, "edge", edgeId);
     if (data) {
       ui.diagSelected[diagKey] = { type: "edge", id: edgeId, data: data };
-      renderApp._preserveScroll = true;
-      renderApp();
+      rerenderDiagramInPlace(diagKey);
     }
     return;
   }
 
   const clearDiag = target.closest("[data-diag-clear]");
   if (clearDiag) {
-    delete ui.diagSelected[clearDiag.getAttribute("data-diag-clear")];
-    renderApp._preserveScroll = true;
-    renderApp();
+    const dk = clearDiag.getAttribute("data-diag-clear");
+    delete ui.diagSelected[dk];
+    rerenderDiagramInPlace(dk);
     return;
   }
 
@@ -654,8 +709,7 @@ document.addEventListener("click", function (e) {
     const delta = zoomBtn.getAttribute("data-delta");
     const cur = ui.diagZoom[diagKey] || 1;
     ui.diagZoom[diagKey] = delta === "reset" ? 1 : clamp(Math.round((cur + Number(delta)) * 100) / 100, 0.55, 2.2);
-    renderApp._preserveScroll = true;
-    renderApp();
+    rerenderDiagramInPlace(diagKey);
     return;
   }
 
@@ -675,8 +729,7 @@ document.addEventListener("click", function (e) {
   if (fPrev) {
     const dk = fPrev.getAttribute("data-flow-prev");
     ui.flowStepIdx[dk] = Math.max(0, (ui.flowStepIdx[dk] || 0) - 1);
-    renderApp._preserveScroll = true;
-    renderApp();
+    rerenderDiagramInPlace(dk);
     return;
   }
   const fNext = target.closest("[data-flow-next]");
@@ -685,15 +738,14 @@ document.addEventListener("click", function (e) {
     const entry = pageDiagrams[dk];
     const maxI = entry && entry.diag.steps ? entry.diag.steps.length - 1 : 0;
     ui.flowStepIdx[dk] = Math.min(maxI, (ui.flowStepIdx[dk] || 0) + 1);
-    renderApp._preserveScroll = true;
-    renderApp();
+    rerenderDiagramInPlace(dk);
     return;
   }
   const fGoto = target.closest("[data-flow-goto]");
   if (fGoto) {
-    ui.flowStepIdx[fGoto.getAttribute("data-flow-goto")] = Number(fGoto.getAttribute("data-step"));
-    renderApp._preserveScroll = true;
-    renderApp();
+    const dk = fGoto.getAttribute("data-flow-goto");
+    ui.flowStepIdx[dk] = Number(fGoto.getAttribute("data-step"));
+    rerenderDiagramInPlace(dk);
     return;
   }
 

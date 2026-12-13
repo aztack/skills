@@ -330,7 +330,7 @@ code, pre, .mono { font-family: var(--font-mono); }
 
 /* Reader + Right Drawer */
 .db-body { flex: 1; min-height: 0; display: flex; position: relative; }
-.db-reader { flex: 1; min-width: 0; overflow-y: auto; padding: 24px 32px 72px; scroll-behavior: smooth; }
+.db-reader { flex: 1; min-width: 0; overflow-y: auto; padding: 24px 32px 72px; }
 .db-article { max-width: 960px; margin: 0 auto; font-size: var(--reading-font-size); line-height: 1.72; color: var(--ink); }
 
 .db-drawer-resizer { width: 6px; cursor: col-resize; background: transparent; flex-shrink: 0; position: relative; z-index: 22; }

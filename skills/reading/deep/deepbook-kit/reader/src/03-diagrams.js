@@ -849,9 +849,9 @@ function findDiagramItem(diag, type, id) {
 
 let pageDiagrams = {};
 
-function renderDiagramCard(diag, chapterTone, isFullscreen) {
+function renderDiagramCard(diag, chapterTone, isFullscreen, explicitKey) {
   if (!diag || !diag.kind) return "";
-  const diagKey = (isFullscreen ? "fs-" : "") + (diag.id || ("d-" + Math.random().toString(36).slice(2, 6)));
+  const diagKey = explicitKey || ((isFullscreen ? "fs-" : "") + (diag.id || ("d-" + Math.random().toString(36).slice(2, 6))));
   pageDiagrams[diagKey] = { diag: diag, tone: chapterTone };
 
   const scale = ui.diagZoom[diagKey] || 1;

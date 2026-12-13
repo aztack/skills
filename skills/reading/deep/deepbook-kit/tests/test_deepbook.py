@@ -159,6 +159,17 @@ class DeepBookKitTests(unittest.TestCase):
             self.assertIn("```mermaid", txt)
             self.assertIn("出处：", txt)
 
+    def test_reader_avoids_smooth_scroll_reset_on_rerender(self) -> None:
+        """Ensure .db-reader does not force smooth scroll on programmatic scrollTop restore
+        and diagram interactions re-render in place without resetting page scroll."""
+        with tempfile.TemporaryDirectory() as td:
+            html_out = Path(td) / "book.html"
+            res = run_cli("build", str(EXAMPLES / "sample-ebook-book.json"), "-o", str(html_out))
+            self.assertEqual(res.returncode, 0, res.stderr)
+            content = html_out.read_text(encoding="utf-8")
+            self.assertNotIn("scroll-behavior: smooth", content)
+            self.assertIn("function rerenderDiagramInPlace(", content)
+
 
 if __name__ == "__main__":
     unittest.main()
