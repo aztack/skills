@@ -14,7 +14,9 @@
       "source": "./",
       "strict": false,
       "skills": [
+        "./skills/engineering/az-pref",
         "./skills/engineering/commit-grouped",
+        "./skills/engineering/macos",
         "./skills/engineering/mr-msg",
         "./skills/engineering/rebase-push"
       ]
