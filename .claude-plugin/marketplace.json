@@ -14,9 +14,12 @@
       "source": "./",
       "strict": false,
       "skills": [
+        "./skills/engineering/az-pref",
         "./skills/engineering/commit-grouped",
+        "./skills/engineering/macos",
         "./skills/engineering/mr-msg",
-        "./skills/engineering/rebase-push"
+        "./skills/engineering/rebase-push",
+        "./skills/engineering/shell-startup-opt"
       ]
     },
     {
