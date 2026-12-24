@@ -40,6 +40,7 @@
       "strict": false,
       "skills": [
         "./skills/reading/doc-visual-reader",
+        "./skills/reading/extract-core-prototype",
         "./skills/reading/pdf-visual-reader",
         "./skills/reading/repo-visual-reader",
         "./skills/reading/deep/deep-book"
