@@ -1,0 +1,4 @@
+interface:
+  display_name: "Extract Core Prototype"
+  short_description: "Distill a complex repo into a runnable mini core prototype"
+  default_prompt: "Use $extract-core-prototype to distill this complex repository into a clean, runnable mini core prototype with an end-to-end demo and invariant tests."
