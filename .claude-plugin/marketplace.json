@@ -5,7 +5,7 @@
     "email": "aztack@163.com"
   },
   "metadata": {
-    "description": "Aztack's agent skills for engineering, parenting, and reading"
+    "description": "Aztack's agent skills for engineering, parenting, reading, and thinking"
   },
   "plugins": [
     {
@@ -45,6 +45,15 @@
         "./skills/reading/pdf-visual-reader",
         "./skills/reading/repo-visual-reader",
         "./skills/reading/deep/deep-book"
+      ]
+    },
+    {
+      "name": "thinking",
+      "description": "Knowledge synthesis, theoretical frameworks, and analytical thinking skills",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/thinking/knowledge-theorizer"
       ]
     }
   ]

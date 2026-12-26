@@ -4,6 +4,7 @@
     { "name": "engineering", "patterns": ["skills/engineering/"] },
     { "name": "parenting", "patterns": ["skills/parenting/"] },
     { "name": "reading", "patterns": ["skills/reading/"] },
+    { "name": "thinking", "patterns": ["skills/thinking/"] },
     { "name": "misc", "patterns": ["skills/misc/"] },
     { "name": "deprecated", "patterns": ["skills/deprecated/"] }
   ],
@@ -12,6 +13,7 @@
     "engineering",
     "parenting",
     "reading",
+    "thinking",
     "misc",
     "deprecated",
     "docs",
