@@ -19,6 +19,7 @@
         "./skills/engineering/macos",
         "./skills/engineering/mr-msg",
         "./skills/engineering/rebase-push",
+        "./skills/engineering/relay",
         "./skills/engineering/shell-startup-opt"
       ]
     },
