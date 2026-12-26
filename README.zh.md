@@ -2,7 +2,7 @@
 
 [English](./README.md) | 中文
 
-个人 Agent Skills 仓库，覆盖日常软件工程、小学数学辅导与深度阅读可视化三类场景。仓库通过 `.claude-plugin/marketplace.json` 显式声明对外发布的 skill，支持使用 `npx skills` 单个或全量安装。
+个人 Agent Skills 仓库，覆盖日常软件工程、小学数学辅导、深度阅读可视化与思维建模四类场景。仓库通过 `.claude-plugin/marketplace.json` 显式声明对外发布的 skill，支持使用 `npx skills` 单个或全量安装。
 
 ## 安装方式
 
@@ -67,6 +67,12 @@ npx skills add . --skill relay -a codex -y
 | [`pdf-visual-reader`](./skills/reading/pdf-visual-reader/SKILL.md) | 为 PDF 书籍或长文档生成单文件离线 HTML 渐进式认知图，带页码引证。 |
 | [`repo-visual-reader`](./skills/reading/repo-visual-reader/SKILL.md) | 基于真实文件、符号、提交与 diff 生成代码仓库离线 HTML 架构演进图。 |
 
+### Thinking（`skills/thinking/`）
+
+| Skill | 说明 |
+| --- | --- |
+| [`knowledge-theorizer`](./skills/thinking/knowledge-theorizer/SKILL.md) | 将零散、仍在演化的笔记、文章与前沿动态抽象为系统化理论框架，输出 Mermaid 拓扑图、必然性溯源与可证伪的演化观察信号。 |
+
 ## 仓库结构
 
 ```text
@@ -80,6 +86,7 @@ npx skills add . --skill relay -a codex -y
     ├── engineering/               # 日常研发与 Git 工作流（已发布）
     ├── parenting/                 # 育儿与小学学科辅导（已发布）
     ├── reading/                   # 深度阅读可视化与提炼（已发布）
+    ├── thinking/                  # 知识理论化与思维建模（已发布）
     ├── misc/                      # 低频留存，默认不发布
     ├── in-progress/               # 公开草稿/beta，不入发布清单
     └── deprecated/                # 已废弃，不入发布清单
