@@ -2,7 +2,7 @@
 
 English | [中文](./README.zh.md)
 
-Personal Agent Skills collection for daily software engineering, primary-school math education, and deep-reading visual explainers. Packaged with an explicit plugin manifest (`.claude-plugin/marketplace.json`) for single-skill or full-collection installation via `npx skills`.
+Personal Agent Skills collection for daily software engineering, primary-school math education, deep-reading visual explainers, and analytical thinking. Packaged with an explicit plugin manifest (`.claude-plugin/marketplace.json`) for single-skill or full-collection installation via `npx skills`.
 
 ## Installation
 
@@ -67,6 +67,12 @@ Published skills are declared in [`.claude-plugin/marketplace.json`](./.claude-p
 | [`pdf-visual-reader`](./skills/reading/pdf-visual-reader/SKILL.md) | Offline single-file HTML progressive cognitive map for PDF books and long documents with page-cited evidence. |
 | [`repo-visual-reader`](./skills/reading/repo-visual-reader/SKILL.md) | Offline single-file HTML architecture evolution map grounded in real files, symbols, commits, and diffs. |
 
+### Thinking (`skills/thinking/`)
+
+| Skill | Description |
+| --- | --- |
+| [`knowledge-theorizer`](./skills/thinking/knowledge-theorizer/SKILL.md) | Abstract fragmented, evolving notes, articles, and frontier trends into a structured theoretical framework with Mermaid topology, inevitability analysis, and falsifiable evolution signals. |
+
 ## Repository Layout
 
 ```text
@@ -80,6 +86,7 @@ Published skills are declared in [`.claude-plugin/marketplace.json`](./.claude-p
     ├── engineering/               # Daily software engineering & Git workflows (published)
     ├── parenting/                 # Parenting & primary-school education (published)
     ├── reading/                   # Deep-reading visual explainers & distillers (published)
+    ├── thinking/                  # Knowledge synthesis & analytical frameworks (published)
     ├── misc/                      # Rarely used, not published by default
     ├── in-progress/               # Public WIP/beta, not published in manifest
     └── deprecated/                # Retired skills, excluded from manifest
