@@ -71,7 +71,8 @@ npx skills add . --skill relay -a codex -y
 
 | Skill | 说明 |
 | --- | --- |
-| [`knowledge-theorizer`](./skills/thinking/knowledge-theorizer/SKILL.md) | 将零散、仍在演化的笔记、文章与前沿动态抽象为系统化理论框架，输出 Mermaid 拓扑图、必然性溯源与可证伪的演化观察信号。 |
+| [`deep-thinking-guide`](./skills/thinking/deep-thinking-guide/SKILL.md) | 基于已有资料或 `knowledge-theorizer` 分析结果，用树状编号梳理思考主题（Topic，附找题方法）与路径（Path），以大白话一步步陪你深思并逐步培养独立思考方法。 |
+| [`knowledge-theorizer`](./skills/thinking/knowledge-theorizer/SKILL.md) | 将零散、仍在演化的笔记、文章与前沿动态抽象为多视角系统化理论框架，支持坐标系选型与双图互补（Mermaid / 信息图）、必然性溯源与可证伪的演化观察信号。 |
 
 ## 仓库结构
 
