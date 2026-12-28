@@ -53,6 +53,7 @@
       "source": "./",
       "strict": false,
       "skills": [
+        "./skills/thinking/deep-thinking-guide",
         "./skills/thinking/knowledge-theorizer"
       ]
     }

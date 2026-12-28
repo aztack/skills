@@ -71,7 +71,8 @@ Published skills are declared in [`.claude-plugin/marketplace.json`](./.claude-p
 
 | Skill | Description |
 | --- | --- |
-| [`knowledge-theorizer`](./skills/thinking/knowledge-theorizer/SKILL.md) | Abstract fragmented, evolving notes, articles, and frontier trends into a structured theoretical framework with Mermaid topology, inevitability analysis, and falsifiable evolution signals. |
+| [`deep-thinking-guide`](./skills/thinking/deep-thinking-guide/SKILL.md) | Turn source materials or `knowledge-theorizer` outputs into tree-indexed thinking topics (with explicit question-finding methods) and plain-language, step-by-step guided inquiry that builds independent thinking habits. |
+| [`knowledge-theorizer`](./skills/thinking/knowledge-theorizer/SKILL.md) | Abstract fragmented, evolving notes, articles, and frontier trends into a multi-lens theoretical framework with dual-perspective diagrams, inevitability analysis, and falsifiable evolution signals. |
 
 ## Repository Layout
 
