@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Learning event v1",
+  "type": "object",
+  "required": [
+    "id",
+    "date",
+    "kind",
+    "task",
+    "evidence",
+    "hint",
+    "result"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,79}$"
+    },
+    "date": {
+      "type": "string",
+      "format": "date"
+    },
+    "kind": {
+      "enum": [
+        "exposure",
+        "self-report",
+        "understanding",
+        "application",
+        "transfer",
+        "retention"
+      ]
+    },
+    "task": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 240,
+      "pattern": "\\S"
+    },
+    "evidence": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "pattern": "\\S"
+    },
+    "hint": {
+      "enum": [
+        "none",
+        "topic",
+        "cue",
+        "principle",
+        "demo"
+      ]
+    },
+    "result": {
+      "enum": [
+        "unassessed",
+        "pass",
+        "partial",
+        "fail"
+      ]
+    },
+    "gap": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 240,
+      "pattern": "\\S"
+    },
+    "related": {
+      "type": "array",
+      "maxItems": 12,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9-]{0,79}$"
+      }
+    },
+    "next_review": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date"
+    },
+    "supersedes": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,79}$"
+    }
+  },
+  "if": {
+    "anyOf": [
+      {
+        "properties": {
+          "kind": {
+            "enum": [
+              "self-report",
+              "exposure"
+            ]
+          }
+        }
+      },
+      {
+        "properties": {
+          "hint": {
+            "const": "demo"
+          }
+        }
+      }
+    ]
+  },
+  "then": {
+    "properties": {
+      "result": {
+        "const": "unassessed"
+      }
+    }
+  }
+}

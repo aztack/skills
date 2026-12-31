@@ -5,7 +5,7 @@
     "email": "aztack@163.com"
   },
   "metadata": {
-    "description": "Aztack's agent skills for engineering, parenting, reading, and thinking"
+    "description": "Aztack's agent skills for engineering, parenting, reading, thinking, and learning"
   },
   "plugins": [
     {
@@ -55,6 +55,23 @@
       "skills": [
         "./skills/thinking/deep-thinking-guide",
         "./skills/thinking/knowledge-theorizer"
+      ]
+    },
+    {
+      "name": "learning",
+      "description": "Visual learning, independent practice, transfer, and private progress tracking",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/learning/build-model",
+        "./skills/learning/check-understanding",
+        "./skills/learning/extract-rule",
+        "./skills/learning/knowledge-ledger",
+        "./skills/learning/learn",
+        "./skills/learning/read-map",
+        "./skills/learning/spaced-review",
+        "./skills/learning/test-transfer",
+        "./skills/learning/visualize-knowledge"
       ]
     }
   ]

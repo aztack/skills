@@ -2,7 +2,7 @@
 
 [English](./README.md) | 中文
 
-个人 Agent Skills 仓库，覆盖日常软件工程、小学数学辅导、深度阅读可视化与思维建模四类场景。仓库通过 `.claude-plugin/marketplace.json` 显式声明对外发布的 skill，支持使用 `npx skills` 单个或全量安装。
+个人 Agent Skills 仓库，覆盖日常软件工程、小学数学辅导、深度阅读可视化、思维建模与自主学习五类场景。仓库通过 `.claude-plugin/marketplace.json` 显式声明对外发布的 skill，支持使用 `npx skills` 单个或全量安装。
 
 ## 安装方式
 
@@ -74,6 +74,24 @@ npx skills add . --skill relay -a codex -y
 | [`deep-thinking-guide`](./skills/thinking/deep-thinking-guide/SKILL.md) | 基于已有资料或 `knowledge-theorizer` 分析结果，用树状编号梳理思考主题（Topic，附找题方法）与路径（Path），以大白话一步步陪你深思并逐步培养独立思考方法。 |
 | [`knowledge-theorizer`](./skills/thinking/knowledge-theorizer/SKILL.md) | 将零散、仍在演化的笔记、文章与前沿动态抽象为多视角系统化理论框架，支持坐标系选型与双图互补（Mermaid / 信息图）、必然性溯源与可证伪的演化观察信号。 |
 
+### Learning（`skills/learning/`）
+
+从 `learn` 开始，也可单独安装任一项。试用时可以说「给我五分钟，带我读这份方案并练习一次评审。先让我判断，再给反馈。」
+
+| Skill | 说明 |
+| --- | --- |
+| [`build-model`](./skills/learning/build-model/SKILL.md) | 用具体例子、状态变化和反例构建心智模型。 |
+| [`check-understanding`](./skills/learning/check-understanding/SKILL.md) | 用独立推演或实际操作定位理解缺口。 |
+| [`extract-rule`](./skills/learning/extract-rule/SKILL.md) | 对照案例与反例，提炼可复用的判断规律。 |
+| [`knowledge-ledger`](./skills/learning/knowledge-ledger/SKILL.md) | 在独立私有仓库或本地目录按主题记录学习证据与复习日期。 |
+| [`learn`](./skills/learning/learn/SKILL.md) | 按目标、时间与作答情况调度学习活动，日常入口。 |
+| [`read-map`](./skills/learning/read-map/SKILL.md) | 一屏看清原文主线、限定条件与精读位置。 |
+| [`spaced-review`](./skills/learning/spaced-review/SKILL.md) | 用未见任务做间隔复测，按表现调整下次复习日期。 |
+| [`test-transfer`](./skills/learning/test-transfer/SKILL.md) | 用陌生情境、近似反例和混合任务检验迁移能力。 |
+| [`visualize-knowledge`](./skills/learning/visualize-knowledge/SKILL.md) | 用逐步构图和离线交互实验引导预测与验证。 |
+
+个人账本单独存放在私有仓库或指定的本地目录。详见[存储与同步](./skills/learning/knowledge-ledger/references/private-store.md)和[验收场景](./evals/learning/scenarios.md)。
+
 ## 仓库结构
 
 ```text
@@ -88,6 +106,7 @@ npx skills add . --skill relay -a codex -y
     ├── parenting/                 # 育儿与小学学科辅导（已发布）
     ├── reading/                   # 深度阅读可视化与提炼（已发布）
     ├── thinking/                  # 知识理论化与思维建模（已发布）
+    ├── learning/                  # 自主学习、练习与知识迁移（已发布）
     ├── misc/                      # 低频留存，默认不发布
     ├── in-progress/               # 公开草稿/beta，不入发布清单
     └── deprecated/                # 已废弃，不入发布清单

@@ -1,0 +1,4 @@
+interface:
+  display_name: "知识可视化"
+  short_description: "将知识组织成结构图、逐步演示或可操作的单文件互动实验"
+  default_prompt: "用 $visualize-knowledge 做一个能逐步预测结果的可视化教程。"

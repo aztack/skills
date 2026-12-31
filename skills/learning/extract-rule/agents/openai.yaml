@@ -1,0 +1,4 @@
+interface:
+  display_name: "提炼规律"
+  short_description: "对照两个不同场景和一个近似反例，找出通用规律及失效条件"
+  default_prompt: "用 $extract-rule 带我从两个案例中找出共同决策条件。"

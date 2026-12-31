@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>两组都退步，总分会怎样？</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f6ef;color:#173c38;font:16px/1.6 system-ui,sans-serif}
+main{width:min(720px,94%);margin:4vh auto}h1{font-size:clamp(23px,5vw,36px);line-height:1.25}
+small{letter-spacing:.08em;color:#416761}section{padding:clamp(14px,4vw,28px);background:white;border:1px solid #d6dfd9;border-radius:16px;margin:16px 0}
+table{width:100%;text-align:left;font-variant-numeric:tabular-nums}th,td{padding:8px 0;border-bottom:1px solid #e0e7e3}
+label,output{font-weight:bold}input{display:block;width:100%;margin:20px 0;accent-color:#006958}
+.bar{height:14px;display:flex;background:#c6d4e4;border-radius:7px;overflow:hidden;margin:6px 0 12px}
+.bar i{background:#007864;transition:width .25s}#result{background:#edf6f2;padding:14px;border-radius:12px}
+button{min-height:44px;font:inherit;font-weight:600;border-radius:10px;padding:8px 15px;color:#144b45;border:1px solid #b6cbc6;background:white;cursor:pointer}
+nav{display:flex;gap:8px;flex-wrap:wrap}#next{background:#12594f;color:white}button:disabled{opacity:.42;cursor:default}
+:focus-visible{outline:3px solid #b34e10;outline-offset:3px}@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+<main>
+<small>数据实验　/　虚构的两次评测</small>
+<h1>两组都退步，总分会怎样？</h1>
+<p>每次评测有 100 题。调整新版本的题目构成，保持两组通过率不变。先预测，再看结果。</p>
+<section>
+<table><thead><tr><th>组内通过率</th><th>旧版</th><th>新版</th></tr></thead>
+<tbody><tr><th>简单题</th><td>90%</td><td>80%</td></tr><tr><th>困难题</th><td>40%</td><td>30%</td></tr></tbody></table>
+<p>旧版 · 简单 10 题，困难 90 题</p>
+<div class="bar" aria-hidden="true"><i style="width:10%"></i></div>
+<label for="weight">新版 · <output id="mix" for="weight"></output></label>
+<div class="bar" aria-hidden="true"><i id="fill"></i></div>
+<input id="weight" type="range" min="10" max="90" step="10" value="90" aria-label="新版简单题数量">
+<p id="question">新版整体通过率会升高、降低，还是不变？</p>
+<div aria-live="polite">
+<div id="result" hidden><strong id="score"></strong><div id="calc"></div></div>
+<p id="why" hidden>总通过率由组内通过率和题目占比共同决定。把新版简单题调到 30 题，试着解释为什么两版总分相同。再调到 10 题，比较相同构成下的结果。</p>
+</div>
+</section>
+<nav aria-label="演示控制"><button id="back">上一步</button><button id="next">揭示结果</button><button id="reset">重置</button></nav>
+</main>
+<script>
+const byId = id => document.getElementById(id);
+let step = 0;
+function draw() {
+  const easy = Number(byId('weight').value);
+  const hard = 100 - easy;
+  const total = (easy * 80 + hard * 30) / 100;
+  byId('mix').textContent = '简单 ' + easy + ' 题，困难 ' + hard + ' 题';
+  byId('fill').style.width = easy + '%';
+  byId('score').textContent = step ? '旧版 45%　新版 ' + total + '%' : '';
+  byId('calc').textContent = step ? '旧版通过 9 + 36 题。新版通过 ' + easy + ' × 80% + ' + hard + ' × 30% = ' + total + ' 题。' : '';
+  byId('result').hidden = step === 0;
+  byId('why').hidden = step < 2;
+  byId('question').hidden = step > 0;
+  byId('back').disabled = step === 0;
+  byId('next').disabled = step === 2;
+  byId('next').textContent = ['揭示结果','看原因','已完成'][step];
+}
+byId('weight').oninput = () => { step = 0; draw(); };
+byId('next').onclick = () => { step = Math.min(step+1,2); draw(); };
+byId('back').onclick = () => { step = Math.max(step-1,0); draw(); };
+byId('reset').onclick = () => { step = 0; byId('weight').value = 90; draw(); };
+draw();
+</script>
+</html>

@@ -5,6 +5,7 @@
     { "name": "parenting", "patterns": ["skills/parenting/"] },
     { "name": "reading", "patterns": ["skills/reading/"] },
     { "name": "thinking", "patterns": ["skills/thinking/"] },
+    { "name": "learning", "patterns": ["skills/learning/"] },
     { "name": "misc", "patterns": ["skills/misc/"] },
     { "name": "deprecated", "patterns": ["skills/deprecated/"] }
   ],
@@ -14,6 +15,7 @@
     "parenting",
     "reading",
     "thinking",
+    "learning",
     "misc",
     "deprecated",
     "docs",
