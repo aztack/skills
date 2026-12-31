@@ -1,0 +1,4 @@
+interface:
+  display_name: "间隔复测"
+  short_description: "依据过往学习证据挑选复习内容，先换题再反馈并建议下次复习日期"
+  default_prompt: "用 $spaced-review 复测上次没掌握的内容。"

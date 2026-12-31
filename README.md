@@ -2,7 +2,7 @@
 
 English | [中文](./README.zh.md)
 
-Personal Agent Skills collection for daily software engineering, primary-school math education, deep-reading visual explainers, and analytical thinking. Packaged with an explicit plugin manifest (`.claude-plugin/marketplace.json`) for single-skill or full-collection installation via `npx skills`.
+Personal Agent Skills collection for daily software engineering, primary-school math education, deep-reading visual explainers, analytical thinking, and guided learning. Packaged with an explicit plugin manifest (`.claude-plugin/marketplace.json`) for single-skill or full-collection installation via `npx skills`.
 
 ## Installation
 
@@ -74,6 +74,24 @@ Published skills are declared in [`.claude-plugin/marketplace.json`](./.claude-p
 | [`deep-thinking-guide`](./skills/thinking/deep-thinking-guide/SKILL.md) | Turn source materials or `knowledge-theorizer` outputs into tree-indexed thinking topics (with explicit question-finding methods) and plain-language, step-by-step guided inquiry that builds independent thinking habits. |
 | [`knowledge-theorizer`](./skills/thinking/knowledge-theorizer/SKILL.md) | Abstract fragmented, evolving notes, articles, and frontier trends into a multi-lens theoretical framework with dual-perspective diagrams, inevitability analysis, and falsifiable evolution signals. |
 
+### Learning (`skills/learning/`)
+
+Start with `learn` for guided study, or install any skill individually. For a quick trial, ask it to teach one decision from a document in five minutes and wait for your own attempt before giving the answer.
+
+| Skill | Description |
+| --- | --- |
+| [`build-model`](./skills/learning/build-model/SKILL.md) | Build a concrete model with one changed condition and a clear boundary for analogies. |
+| [`check-understanding`](./skills/learning/check-understanding/SKILL.md) | Check unaided explanations or practical work and locate the first gap. |
+| [`extract-rule`](./skills/learning/extract-rule/SKILL.md) | Compare cases and a counterexample to derive a reusable decision rule. |
+| [`knowledge-ledger`](./skills/learning/knowledge-ledger/SKILL.md) | Read and record learning evidence in a separate private store or local directory. |
+| [`learn`](./skills/learning/learn/SKILL.md) | Choose the next learning activity based on the goal, budget, and demonstrated ability. |
+| [`read-map`](./skills/learning/read-map/SKILL.md) | Map claims, conditions, and source locations for a targeted first read. |
+| [`spaced-review`](./skills/learning/spaced-review/SKILL.md) | Retest with new material before showing notes and suggest a review date. |
+| [`test-transfer`](./skills/learning/test-transfer/SKILL.md) | Check independent method selection in unfamiliar situations and counterexamples. |
+| [`visualize-knowledge`](./skills/learning/visualize-knowledge/SKILL.md) | Explain a concept through progressive diagrams and offline interactive experiments. |
+
+Personal evidence belongs in a separate private repository or an explicitly selected local store. See [storage and sync](./skills/learning/knowledge-ledger/references/private-store.md) and [evaluation scenarios](./evals/learning/scenarios.md).
+
 ## Repository Layout
 
 ```text
@@ -88,6 +106,7 @@ Published skills are declared in [`.claude-plugin/marketplace.json`](./.claude-p
     ├── parenting/                 # Parenting & primary-school education (published)
     ├── reading/                   # Deep-reading visual explainers & distillers (published)
     ├── thinking/                  # Knowledge synthesis & analytical frameworks (published)
+    ├── learning/                  # Guided learning, practice & transfer (published)
     ├── misc/                      # Rarely used, not published by default
     ├── in-progress/               # Public WIP/beta, not published in manifest
     └── deprecated/                # Retired skills, excluded from manifest

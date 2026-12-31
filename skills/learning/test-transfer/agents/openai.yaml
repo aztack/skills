@@ -1,0 +1,4 @@
+interface:
+  display_name: "迁移测试"
+  short_description: "用不提示方法的新情境和边界案例检验独立判断，分开记录提示与答题表现"
+  default_prompt: "用 $test-transfer 换个领域出一道题，先不要给出考点。"

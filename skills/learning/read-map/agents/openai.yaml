@@ -1,0 +1,4 @@
+interface:
+  display_name: "阅读导航"
+  short_description: "用一张简图标出材料主线、关键条件和最值得亲读的原文位置"
+  default_prompt: "用 $read-map 告诉我这份材料的主张、限制和出处。"
